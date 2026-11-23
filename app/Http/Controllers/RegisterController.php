@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Http\Requests\RegisterRequest;
+use App\Models\Address;
+use App\Models\Role;
+use App\Models\Student;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Throwable;
+
+class RegisterController extends Controller
+{
+    public function register(RegisterRequest $request)
+    {
+        $validated = $request->validated();
+
+        try {
+            $user = DB::transaction(function () use ($validated) {
+
+                // Retrieve Student Role
+                $role = Role::where('slug', 'student')->firstOrFail();
+
+                // Create Address
+                $address = Address::create($validated['address']);
+
+                // Create Student Account
+                $user = User::create([
+                    'lrn' => $validated['lrn'],
+                    'password_hash' => Hash::make($validated['password']),
+                ]);
+
+                // Create Student Details
+                $user->userDetails()->create([
+                    'role_id' => $role->id,
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'age' => $validated['age'],
+                    'gender' => $validated['gender'],
+                    'address_id' => $address->id,
+                    'birthdate' => $validated['birthdate'],
+                    'contact_number' => $validated['contact_number'],
+                    'parent_guardian_name' => $validated['parent_guardian_name'],
+                    'guardian_contact_number' => $validated['guardian_contact_number'],
+                ]);
+
+                return $user;
+            });
+
+            // Load User Details and Address
+            $user->load('userDetails.address.role');
+            return response()->json([
+                'status' => 'success',
+                'data' => $user->with('userDetails.address.role')->find($user->id),
+                'message' => 'User registration successful.',
+            ], 201);
+        } catch (Throwable $e) {
+
+            report($e);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Something went wrong during registration.',
+            ], 500);
+        }
+    }
+}

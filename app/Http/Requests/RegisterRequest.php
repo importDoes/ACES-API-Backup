@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class RegistrationRequest extends FormRequest
+class RegisterRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -27,7 +27,7 @@ class RegistrationRequest extends FormRequest
                 'required',
                 'string',
                 'digits:12',
-                'unique:students,lrn',
+                'unique:users,lrn',
             ],
 
             'password' => [
@@ -42,7 +42,7 @@ class RegistrationRequest extends FormRequest
                 'required',
                 'email',
                 'max:255',
-                'unique:student_details,email',
+                'unique:user_details,email',
             ],
 
             'age' => ['required', 'integer', 'min:0'],

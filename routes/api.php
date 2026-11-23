@@ -33,10 +33,10 @@ Route::group([
 });
 
 
-// Route::post('register', [
-//   Controllers\RegistrationController::class,
-//   'register'
-// ]);
+Route::post('register', [
+  Controllers\RegisterController::class,
+  'register'
+]);
 
 /*
 |--------------------------------------------------------------------------

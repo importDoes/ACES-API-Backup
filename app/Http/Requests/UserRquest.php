@@ -27,7 +27,7 @@ class UserRquest extends FormRequest
                 'required',
                 'string',
                 'digits:12',
-                'unique:students,lrn',
+                'unique:users,lrn',
             ],
 
             'password' => [

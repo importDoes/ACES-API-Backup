@@ -29,7 +29,7 @@ class UserDetailRequest extends FormRequest
             'user_id' => [
                 'sometimes',
                 'required',
-                'exists:students,id',
+                'exists:users,id',
                 Rule::unique('student_details', 'user_id')
                     ->ignore($details),
             ],

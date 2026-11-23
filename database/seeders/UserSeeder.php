@@ -14,7 +14,7 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        $students = [
+        $users = [
             [
                 'lrn' => '123456789012',
                 'email' => 'student1@gmail.com',
@@ -32,10 +32,10 @@ class UserSeeder extends Seeder
             ],
         ];
 
-        foreach ($students as $student) {
+        foreach ($users as $user) {
             User::updateOrCreate(
-                ['lrn' => $student['lrn']],
-                $student
+                ['lrn' => $user['lrn']],
+                $user
             );
         }
     }
