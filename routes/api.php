@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers as Controllers;
 
+
 Route::get('/test', function () {
   return response()->json([
     'message' => 'ACES API is working!'
@@ -44,10 +45,48 @@ Route::post('register', [
 |--------------------------------------------------------------------------
 */
 
+// Route::apiResources([
+//   'users' => Controllers\UserController::class,
+//   'permissions' => Controllers\PermissionController::class,
+//   'roles' => Controllers\RoleController::class,
+//   'addresses' => Controllers\AddressController::class,
+//   'user-details' => Controllers\UserDetailController::class,
+// ]);
+
 Route::apiResources([
   'users' => Controllers\UserController::class,
   'permissions' => Controllers\PermissionController::class,
   'roles' => Controllers\RoleController::class,
   'addresses' => Controllers\AddressController::class,
   'user-details' => Controllers\UserDetailController::class,
+  'learners' => Controllers\LearnerController::class,
+  'guidance-personnel' => Controllers\Api\User\GuidancePersonnelController::class,
+  'academic-records' => Controllers\Api\User\AcademicRecordController::class,
+
+  'assessment-dimensions' => Controllers\Api\Assessment\AssessmentDimensionController::class,
+  'assessment-indicators' => Controllers\Api\Assessment\IndicatorController::class,
+  'assessment-questions' => Controllers\Api\Assessment\AssessmentQuestionController::class,
+  'assessment-options' => Controllers\Api\Assessment\AssessmentOptionController::class,
+  'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
+  'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
+
+  'riasec-types' => Controllers\Api\Scoring\RiasecTypeController::class,
+  'indicator-riasec-mappings' => Controllers\Api\Scoring\IndicatorRiasecMappingController::class,
+  'option-indicator-scores' => Controllers\Api\Scoring\OptionRiasecMappingController::class,
+
+  'career-pathways' => Controllers\Api\Career\CareerPathwayController::class,
+  'pathway-criteria' => Controllers\Api\Career\PathwayCriteriaController::class,
+  'occupational-fields' => Controllers\Api\Career\OccupationalFieldController::class,
+  'occupations' => Controllers\Api\Career\OccupationController::class,
+
+  'evaluations' => Controllers\Api\Evaluation\EvaluationController::class,
+  'evaluation-scores' => Controllers\Api\Evaluation\EvaluationScoreController::class,
+  'recommendations' => Controllers\Api\Evaluation\RecommendationController::class,
+  'guidance-reviews' => Controllers\Api\Guidance\GuidanceReviewController::class,
+
+  'roadmap-templates' => Controllers\Api\Roadmap\RoadmapTemplateController::class,
+  'roadmap-steps' => Controllers\Api\Roadmap\RoadmapStepController::class,
+  'learner-roadmaps' => Controllers\Api\Roadmap\LearnerRoadmapController::class,
+  'learner-roadmap-steps' => Controllers\Api\Roadmap\LearnerRoadmapStepController::class,
+  'learner-reports' => Controllers\Api\Roadmap\LearnerReportController::class,
 ]);

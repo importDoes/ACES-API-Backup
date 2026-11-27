@@ -32,6 +32,11 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             AddressSeeder::class,
             UserDetailSeeder::class,
+            // RoleSeeder::class,
+            // PermissionSeeder::class,
+            PermissionRoleSeeder::class,
+            RiasecTypesSeeder::class,
+            CareerPathwaysSeeder::class,
         ]);
     }
 }

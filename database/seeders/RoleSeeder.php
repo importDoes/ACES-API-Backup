@@ -2,47 +2,55 @@
 
 namespace Database\Seeders;
 
-use App\Models\Role;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use App\Models\Role;
 
 class RoleSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $roles = [
             [
-                'slug' => 'super-admin',
+                'slug' => 'superadmin',
                 'name' => 'Super Administrator',
                 'description' => 'Has full access to all system features and configurations.',
             ],
             [
                 'slug' => 'admin',
                 'name' => 'Administrator',
-                'description' => 'Manages student records, accounts, and system operations.',
-            ],
-            [
-                'slug' => 'guidance-personnel',
-                'name' => 'Guidance Personnel',
-                'description' => 'Manages career assessments and monitors student recommendations.',
+                'description' => 'Manages system users, configurations, and records.',
             ],
             [
                 'slug' => 'student',
                 'name' => 'Student',
-                'description' => 'Takes career assessments and views personal career recommendations.',
+                'description' => 'Takes career assessments and views career recommendations and roadmaps.',
+            ],
+            [
+                'slug' => 'teacher',
+                'name' => 'Teacher',
+                'description' => 'Supports learners and manages assigned academic information.',
+            ],
+            [
+                'slug' => 'guidance',
+                'name' => 'Guidance Personnel',
+                'description' => 'Reviews and validates learner career recommendations.',
+            ],
+            [
+                'slug' => 'als_coordinator',
+                'name' => 'ALS Coordinator',
+                'description' => 'Oversees ALS learner records and career guidance activities.',
+            ],
+            [
+                'slug' => 'principal',
+                'name' => 'Principal',
+                'description' => 'Oversees system reports and institutional activities.',
             ],
         ];
 
         foreach ($roles as $role) {
             Role::updateOrCreate(
                 ['slug' => $role['slug']],
-                [
-                    'name' => $role['name'],
-                    'description' => $role['description'],
-                ]
+                $role
             );
         }
     }

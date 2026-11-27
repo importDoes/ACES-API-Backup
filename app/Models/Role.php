@@ -21,7 +21,12 @@ class Role extends Model
 
     public function permissions(): BelongsToMany
     {
-        return $this->belongsToMany(Permission::class)
+        return $this->belongsToMany(
+            Permission::class,
+            'permission_roles',
+            'role_id',
+            'permission_id'
+        )
             ->using(PermissionRole::class)
             ->withTimestamps();
     }
