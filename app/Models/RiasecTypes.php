@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RiasecTypes extends Model
 {
+    protected $table = 'riasec_types';
+
     protected $fillable = [
         'code',
         'name',
@@ -15,6 +17,9 @@ class RiasecTypes extends Model
 
     public function indicatorMappings(): HasMany
     {
-        return $this->hasMany(IndicatorRiasecMapping::class);
+        return $this->hasMany(
+            IndicatorRiasecMapping::class,
+            'riasec_type_id'
+        );
     }
 }

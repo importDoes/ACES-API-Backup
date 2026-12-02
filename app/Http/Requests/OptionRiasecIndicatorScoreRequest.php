@@ -29,11 +29,14 @@ class OptionRiasecIndicatorScoreRequest extends FormRequest
                 $update ? 'sometimes' : 'required',
                 'exists:assessment_options,id',
             ],
-            'indicators_id' => [
+            'indicator_id' => [
                 $update ? 'sometimes' : 'required',
                 'exists:indicators,id',
             ],
-            'score' => [$update ? 'sometimes' : 'required', 'numeric'],
+            'score' => [
+                $update ? 'sometimes' : 'required',
+                'numeric',
+            ],
         ];
     }
 }

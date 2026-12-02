@@ -29,31 +29,31 @@ class IndicatorController extends Controller
         ], 201);
     }
 
-    public function show(Indicator $indicator): JsonResponse
+    public function show(Indicator $assessmentIndicator): JsonResponse
     {
         return response()->json([
             'status' => 'success',
             'message' => 'Assessment indicator retrieved successfully.',
-            'data' => $indicator->load(['dimension', 'questions']),
+            'data' => $assessmentIndicator->load(['dimension', 'questions']),
         ]);
     }
 
     public function update(
-        IndicatorRequest $request,
-        Indicator $indicator
+    IndicatorRequest $request,
+    Indicator $assessmentIndicator
     ): JsonResponse {
-        $indicator->update($request->validated());
+        $assessmentIndicator->update($request->validated());
 
         return response()->json([
             'status' => 'success',
             'message' => 'Assessment indicator updated successfully.',
-            'data' => $indicator->fresh(),
+            'data' => $assessmentIndicator->fresh(),
         ]);
     }
 
-    public function destroy(Indicator $indicator): JsonResponse
+    public function destroy(Indicator $assessmentIndicator): JsonResponse
     {
-        $indicator->delete();
+        $assessmentIndicator->delete();
 
         return response()->json([
             'status' => 'success',

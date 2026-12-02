@@ -9,17 +9,30 @@ class OptionRiasecIndicatorScore extends Model
 {
     protected $fillable = [
         'assessment_option_id',
-        'indicators_id',
+        'indicator_id',
         'score',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'score' => 'decimal:2',
+        ];
+    }
+
     public function option(): BelongsTo
     {
-        return $this->belongsTo(AssessmentOption::class, 'assessment_option_id');
+        return $this->belongsTo(
+            AssessmentOption::class,
+            'assessment_option_id'
+        );
     }
 
     public function indicator(): BelongsTo
     {
-        return $this->belongsTo(Indicator::class, 'indicators_id');
+        return $this->belongsTo(
+            Indicator::class,
+            'indicator_id'
+        );
     }
 }

@@ -15,8 +15,8 @@ class OptionRiasecMappingController extends Controller
             'status' => 'success',
             'message' => 'Option indicator scores retrieved successfully.',
             'data' => OptionRiasecIndicatorScore::with([
-                'assessmentOption',
-                'assessmentIndicator',
+                'option', 
+                'indicator'
             ])->paginate(15),
         ]);
     }
@@ -38,8 +38,8 @@ class OptionRiasecMappingController extends Controller
             'status' => 'success',
             'message' => 'Option indicator score retrieved successfully.',
             'data' => $optionRiasecIndicatorScore->load([
-                'assessmentOption',
-                'assessmentIndicator',
+                    'assessmentOption',
+                    'assessmentIndicator',
             ]),
         ]);
     }

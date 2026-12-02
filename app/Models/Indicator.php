@@ -28,9 +28,9 @@ class Indicator extends Model
     }
 
     public function questions(): HasMany
-    {
-        return $this->hasMany(AssessmentQuestion::class);
-    }
+{
+    return $this->hasMany(AssessmentQuestion::class, 'indicators_id');
+}
 
     public function optionIndicatorScores(): HasMany
     {

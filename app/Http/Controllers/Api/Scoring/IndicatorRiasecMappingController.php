@@ -15,8 +15,8 @@ class IndicatorRiasecMappingController extends Controller
             'status' => 'success',
             'message' => 'RIASEC mappings retrieved successfully.',
             'data' => IndicatorRiasecMapping::with([
-                'assessmentIndicator',
-                'riasecType',
+                'indicator', 
+                'riasecType'
             ])->paginate(15),
         ]);
     }
@@ -38,7 +38,7 @@ class IndicatorRiasecMappingController extends Controller
             'status' => 'success',
             'message' => 'RIASEC mapping retrieved successfully.',
             'data' => $indicatorRiasecMapping->load([
-                'assessmentIndicator',
+                'indicator',
                 'riasecType',
             ]),
         ]);

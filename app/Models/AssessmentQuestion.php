@@ -27,7 +27,7 @@ class AssessmentQuestion extends Model
 
     public function indicator(): BelongsTo
     {
-        return $this->belongsTo(AssessmentIndicator::class, 'indicators_id');
+        return $this->belongsTo(Indicator::class, 'indicators_id');
     }
 
     public function options(): HasMany

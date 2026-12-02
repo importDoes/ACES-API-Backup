@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Http\Requests\RegisterRequest;
 use App\Models\Address;
 use App\Models\Role;
-use App\Models\Student;
 use App\Models\User;
+use App\Models\Learner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Throwable;
@@ -27,13 +26,19 @@ class RegisterController extends Controller
                 // Create Address
                 $address = Address::create($validated['address']);
 
-                // Create Student Account
+                // Create User Account
                 $user = User::create([
                     'lrn' => $validated['lrn'],
                     'password_hash' => Hash::make($validated['password']),
                 ]);
 
-                // Create Student Details
+                // Create Learner Profile
+                Learner::create([
+                    'users_id' => $user->id,
+                    'lrn' => $user->lrn,
+                ]);
+
+                // Create User Details
                 $user->userDetails()->create([
                     'role_id' => $role->id,
                     'name' => $validated['name'],
@@ -51,12 +56,14 @@ class RegisterController extends Controller
             });
 
             // Load User Details and Address
-            $user->load('userDetails.address.role');
+            $user->load('userDetails.role', 'userDetails.address');
+
             return response()->json([
                 'status' => 'success',
                 'data' => $user->with('userDetails.address.role'),
                 'message' => 'User registration successful.',
             ], 201);
+
         } catch (Throwable $e) {
 
             report($e);

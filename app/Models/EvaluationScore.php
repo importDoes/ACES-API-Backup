@@ -14,6 +14,14 @@ class EvaluationScore extends Model
         'weighted_score',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'raw_score' => 'decimal:2',
+            'weighted_score' => 'decimal:2',
+        ];
+    }
+
     public function evaluation(): BelongsTo
     {
         return $this->belongsTo(Evaluation::class);
@@ -21,6 +29,6 @@ class EvaluationScore extends Model
 
     public function indicator(): BelongsTo
     {
-        return $this->belongsTo(AssessmentIndicator::class, 'indicators_id');
+        return $this->belongsTo(Indicator::class, 'indicators_id');
     }
 }

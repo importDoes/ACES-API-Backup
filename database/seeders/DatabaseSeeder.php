@@ -27,13 +27,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
-            // StudentSeeder::class,
             PermissionSeeder::class,
             RoleSeeder::class,
             AddressSeeder::class,
             UserDetailSeeder::class,
-            // RoleSeeder::class,
-            // PermissionSeeder::class,
+            LearnerSeeder::class,
             PermissionRoleSeeder::class,
             RiasecTypesSeeder::class,
             CareerPathwaysSeeder::class,

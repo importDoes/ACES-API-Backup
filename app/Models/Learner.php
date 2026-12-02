@@ -9,13 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Learner extends Model
 {
     protected $fillable = [
-        'user_id',
+        'users_id',
         'lrn',
     ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'users_id');
     }
 
     public function academicRecords(): HasMany

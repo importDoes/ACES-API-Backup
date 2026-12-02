@@ -35,8 +35,7 @@ class CareerPathwayController extends Controller
             'status' => 'success',
             'message' => 'Career pathway retrieved successfully.',
             'data' => $careerPathway->load([
-                'criteria',
-                'occupationalFields',
+                'criteria.indicator',
             ]),
         ]);
     }

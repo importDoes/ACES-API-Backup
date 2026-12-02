@@ -14,8 +14,16 @@ class AssessmentQuestionController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Assessment questions retrieved successfully.',
-            'data' => AssessmentQuestion::with(['indicator', 'options'])->paginate(15),
-        ]);
+            'data' => AssessmentQuestion::with([
+                'indicator.dimension',
+                'options' => function ($query) {
+                    $query->orderBy('order_number');
+                },
+            ])
+                ->where('is_active', true)
+                ->orderBy('order_number')
+                ->paginate(100),
+                    ]);
     }
 
     public function store(AssessmentQuestionRequest $request): JsonResponse

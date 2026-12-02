@@ -67,8 +67,8 @@ Route::apiResources([
   'assessment-indicators' => Controllers\Api\Assessment\IndicatorController::class,
   'assessment-questions' => Controllers\Api\Assessment\AssessmentQuestionController::class,
   'assessment-options' => Controllers\Api\Assessment\AssessmentOptionController::class,
-  'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
-  'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
+  // 'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
+  // 'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
 
   'riasec-types' => Controllers\Api\Scoring\RiasecTypeController::class,
   'indicator-riasec-mappings' => Controllers\Api\Scoring\IndicatorRiasecMappingController::class,
@@ -90,3 +90,68 @@ Route::apiResources([
   'learner-roadmap-steps' => Controllers\Api\Roadmap\LearnerRoadmapStepController::class,
   'learner-reports' => Controllers\Api\Roadmap\LearnerReportController::class,
 ]);
+
+/*
+|--------------------------------------------------------------------------
+| Protected Assessment Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function () {
+    Route::apiResources([
+        'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
+        'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
+    ]);
+});
+
+Route::middleware('auth:api')->group(function () {
+
+    Route::post(
+        'assessment-sessions/{assessmentSession}/submit',
+        [
+            Controllers\Api\Assessment\AssessmentSessionController::class,
+            'submit'
+        ]
+    );
+
+    Route::apiResources([
+        'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
+        'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
+    ]);
+
+});
+
+/*
+|--------------------------------------------------------------------------
+| New Route Assessment API (SkillUp / CareerPath)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->prefix('route-assessment')->group(function () {
+
+    Route::get(
+        '/questions',
+        [Controllers\Api\Assessment\RouteAssessmentController::class, 'questions']
+    );
+
+    Route::post(
+        '/sessions',
+        [Controllers\Api\Assessment\RouteAssessmentController::class, 'start']
+    );
+
+    Route::post(
+        '/sessions/{session}/responses',
+        [Controllers\Api\Assessment\RouteAssessmentController::class, 'saveResponses']
+    );
+
+    Route::post(
+        '/sessions/{session}/evaluate',
+        [Controllers\Api\Assessment\RouteAssessmentController::class, 'evaluate']
+    );
+
+    Route::get(
+        '/sessions/{session}/result',
+        [Controllers\Api\Assessment\RouteAssessmentController::class, 'result']
+    );
+
+});
