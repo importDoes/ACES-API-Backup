@@ -684,3 +684,231 @@
     transition: none !important;
   }
 }
+
+/* --- Redesigned 6-Category Progress & 2-Column Option Cards --- */
+.assessment-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.assessment-category-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #d5ddd6;
+  background: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.assessment-category-pill .category-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  color: #374151;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.assessment-category-pill.done .category-dot {
+  background: #176444;
+  color: #ffffff;
+}
+
+.assessment-category-pill.current {
+  border-color: #eab308;
+  background: #fefce8;
+  color: #19251f;
+}
+
+.assessment-category-pill.current .category-dot {
+  background: #eab308;
+  color: #19251f;
+}
+
+.assessment-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.assessment-option {
+  border: 1.5px solid #176444;
+  background: #ffffff;
+  color: #19251f;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.assessment-option.selected {
+  background: #176444;
+  color: #ffffff;
+  border-color: #176444;
+}
+
+@media (max-width: 1024px) {
+  .assessment-categories-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .assessment-categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .assessment-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Assessment Results Redesign --- */
+.results-container {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.results-title {
+  margin: 6px 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #19251f;
+}
+
+.results-subtitle {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.results-primary-card {
+  background: #176444;
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.results-primary-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1d65c;
+  margin-bottom: 10px;
+}
+
+.results-primary-card h3 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.results-primary-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e5f2eb;
+}
+
+.results-alt-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.results-alt-card {
+  background: #ffffff;
+  border: 1.5px solid #f1d65c;
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.results-alt-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #176444;
+  margin-bottom: 4px;
+}
+
+.results-alt-card h4 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #19251f;
+}
+
+.results-alt-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+.results-explanation-card {
+  background: #ffffff;
+  border: 1px solid #e2e4dc;
+  border-radius: 14px;
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.results-explanation-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #19251f;
+  border-right: 1px solid #19251f;
+  padding-right: 16px;
+}
+
+.results-explanation-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #4b5563;
+}
+
+.results-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .results-grid {
+    grid-template-columns: 1fr;
+  }
+  .results-explanation-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .results-explanation-title {
+    border-right: none;
+    border-bottom: 1px solid #e2e4dc;
+    padding-right: 0;
+    padding-bottom: 8px;
+  }
+}
+
+.assessment-content {
+  grid-template-columns: 1fr !important;
+}

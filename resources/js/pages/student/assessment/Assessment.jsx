@@ -302,18 +302,28 @@ function Assessment() {
         pageView === "questions" && (
           <>
             <section className="assessment-progress-card">
-              <div className="progress-heading">
-                <div>
-                  <span className="assessment-eyebrow">
-                    YOUR CAREER ASSESSMENT
-                  </span>
-
-                  <h2>
-                    Question {currentQuestion + 1} of {questions.length}
-                  </h2>
-                </div>
-
-                <p>Your answers stay here as you go.</p>
+              <div className="assessment-categories-grid">
+                {[
+                  "1. RIASEC Vocational Interest",
+                  "2. Skills Competencies",
+                  "3. Academic Background",
+                  "4. Personal Circumstances",
+                  "5. Career Values",
+                  "6. Readiness Decision Prep",
+                ].map((label, idx) => {
+                  const activeIdx = Math.min(
+                    5,
+                    Math.floor((currentQuestion / Math.max(1, questions.length)) * 6)
+                  );
+                  const state =
+                    idx < activeIdx ? "done" : idx === activeIdx ? "current" : "pending";
+                  return (
+                    <div key={label} className={`assessment-category-pill ${state}`}>
+                      <span className="category-dot">{idx + 1}</span>
+                      <span className="category-label">{label}</span>
+                    </div>
+                  );
+                })}
               </div>
 
               <div
@@ -386,52 +396,12 @@ function Assessment() {
                     disabled={!selectedAnswer}
                   >
                     {currentQuestion === questions.length - 1
-                      ? "Review responses"
+                      ? "Finish"
                       : "Next question"}
                   </button>
                 </div>
               </article>
 
-              <aside className="assessment-side-column">
-                <section className="assessment-reflection-card">
-                  <span className="reflection-eyebrow">
-                    A LITTLE REFLECTION.
-                  </span>
-
-                  <h2>A clearer direction.</h2>
-
-                  <p>
-                    There are no right or wrong answers. Your interests and
-                    readiness help shape the guidance you receive.
-                  </p>
-
-                  <div className="reflection-divider" />
-
-                  <small>
-                    {answeredCount > 0
-                      ? `You've answered ${answeredCount} of ${questions.length} questions. You can review your responses before submitting.`
-                      : "Take your time. Answer each question based on your own interests and experiences."}
-                  </small>
-                </section>
-
-                <section className="assessment-submit-card">
-                  <span>BEFORE YOU FINISH</span>
-
-                  <h2>Make every answer count.</h2>
-
-                  <p>
-                    Check your responses before submitting your assessment.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={handleReview}
-                    disabled={answeredCount !== questions.length}
-                  >
-                    Review &amp; submit
-                  </button>
-                </section>
-              </aside>
             </section>
           </>
         )}
@@ -525,157 +495,82 @@ function Assessment() {
         !error &&
         sessionId &&
         pageView === "result" &&
-        result && (
-          <section className="assessment-review-card">
-            <div className="success-check">✓</div>
+        result && (() => {
+          const allRecs = Array.isArray(result.recommendations) ? result.recommendations : [];
+          const primaryId = recommendedRoute?.id;
+          const primaryCode = recommendedRoute?.code;
+          const altRecs = allRecs.filter((r) => {
+            const route = r.recommendation_route || r;
+            if (primaryId && route.id === primaryId) return false;
+            if (primaryCode && route.code === primaryCode) return false;
+            return true;
+          });
 
-            <span className="assessment-eyebrow">
-              ASSESSMENT COMPLETED
-            </span>
+          return (
+            <section className="results-container">
+              <span className="assessment-eyebrow">YOUR ASSESSMENT RESULTS</span>
+              <h2 className="results-title">A path that builds on you.</h2>
+              <p className="results-subtitle">
+                Explore your recommended direction, then turn it into a practical next step.
+              </p>
 
-            <h2>Your career pathway assessment results.</h2>
-
-            <p className="review-description">
-              Your responses have been evaluated using the ACES weighted
-              scoring model. This is a preliminary recommendation subject
-              to guidance personnel review.
-            </p>
-
-            {recommendedRoute ? (
-              <article className="assessment-success-card">
-                <span className="assessment-eyebrow">
-                  YOUR RECOMMENDED PATHWAY
-                </span>
-
-                <h2>
-                  {recommendedRoute.name ??
-                    getRouteName(recommendedRoute.code)}
-                </h2>
-
-                <p>
-                  {result.explanation ??
-                    "Your assessment results are ready for review."}
-                </p>
-              </article>
-            ) : (
-              <article className="assessment-success-card">
-                <h2>Guidance review recommended</h2>
-                <p>
-                  Your scores do not currently establish a clear pathway
-                  recommendation. Please consult your guidance personnel.
-                </p>
-              </article>
-            )}
-
-            <div className="review-list">
-              <h3>Pathway score comparison</h3>
-
-              <article className="review-item">
-                <div>
-                  <h3>SkillUp Path</h3>
+              <div className="results-grid">
+                <article className="results-primary-card">
+                  <span className="results-primary-label">Primary Recommendation</span>
+                  <h3>
+                    {recommendedRoute
+                      ? (recommendedRoute.name ?? getRouteName(recommendedRoute.code))
+                      : "Guidance review recommended"}
+                  </h3>
                   <p>
-                    {Number(result.skillup_score ?? 0).toFixed(2)}%
+                    {recommendedRoute?.description ||
+                      result.explanation ||
+                      "Your assessment results are ready for review."}
                   </p>
+                </article>
+
+                <div className="results-alt-column">
+                  {altRecs.length > 0 ? (
+                    altRecs.slice(0, 2).map((item, idx) => {
+                      const route = item.recommendation_route || item;
+                      return (
+                        <article key={route.id || idx} className="results-alt-card">
+                          <span className="results-alt-label">Alternative Pathway</span>
+                          <h4>{route.name ?? getRouteName(route.code)}</h4>
+                          {route.description && <p>{route.description}</p>}
+                        </article>
+                      );
+                    })
+                  ) : (
+                    <article className="results-alt-card">
+                      <span className="results-alt-label">Alternative Pathway</span>
+                      <h4>SkillUp / CareerPath</h4>
+                      <p>Discuss additional pathway options with your guidance counselor.</p>
+                    </article>
+                  )}
                 </div>
-              </article>
+              </div>
 
-              <article className="review-item">
-                <div>
-                  <h3>CareerPath</h3>
-                  <p>
-                    {Number(result.careerpath_score ?? 0).toFixed(2)}%
-                  </p>
+              <div className="results-explanation-card">
+                <div className="results-explanation-title">Generated Explanation</div>
+                <div className="results-explanation-body">
+                  {result.explanation ?? "Your responses have been evaluated using the ACES weighted scoring model."}
                 </div>
-              </article>
-            </div>
-
-            {recommendations.length > 0 && (
-              <div className="review-list">
-                <h3>Ranked pathway results</h3>
-
-                {recommendations.map((item) => (
-                  <article
-                    className="review-item"
-                    key={item.id}
-                  >
-                    <div>
-                      <span className="assessment-eyebrow">
-                        RANK {item.rank}
-                        {item.is_primary ? " · PRIMARY RECOMMENDATION" : ""}
-                      </span>
-
-                      <h3>
-                        {item.recommendation_route?.name ??
-                          "Career Pathway"}
-                      </h3>
-
-                      <p>
-                        Compatibility Score:{" "}
-                        {Number(item.compatibility_score).toFixed(2)}%
-                      </p>
-
-                      {item.explanation && <p>{item.explanation}</p>}
-                    </div>
-                  </article>
-                ))}
               </div>
-            )}
 
-            {dimensionScores.length > 0 && (
-              <div className="review-list">
-                <h3>Score breakdown by dimension</h3>
-
-                {dimensionScores.map((item) => (
-                  <article
-                    className="review-item"
-                    key={item.id}
-                  >
-                    <div>
-                      <span className="assessment-eyebrow">
-                        {getRouteName(item.recommendation_route?.code)}
-                      </span>
-
-                      <h3>
-                        {dimensionLabels[item.dimension_code] ??
-                          item.dimension_code}
-                      </h3>
-
-                      <p>
-                        Raw Score: {Number(item.raw_score).toFixed(2)}%
-                      </p>
-
-                      <p>
-                        Weight: {Number(item.weight).toFixed(2)}%
-                      </p>
-
-                      <p>
-                        Weighted Contribution:{" "}
-                        {Number(item.weighted_score).toFixed(2)}
-                      </p>
-                    </div>
-                  </article>
-                ))}
+              <div className="results-actions">
+                <button
+                  type="button"
+                  className="next-question-button"
+                  onClick={() => navigate("/roadmap")}
+                >
+                  View my roadmap
+                </button>
               </div>
-            )}
+            </section>
+          );
+        })()}
 
-            <p className="review-description">
-              Your results should be reviewed by authorized guidance
-              personnel before being treated as a final pathway decision.
-            </p>
-
-            <button
-              type="button"
-              className="next-question-button"
-              onClick={() => navigate("/student")}
-            >
-              Return to home
-            </button>
-          </section>
-        )}
-
-      {submitError && pageView !== "review" && (
-        <p className="assessment-error">{submitError}</p>
-      )}
 
       <footer className="assessment-footer">
         <strong>ALS CAREER SYSTEM EVALUATOR</strong>
