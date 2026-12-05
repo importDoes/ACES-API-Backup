@@ -9,6 +9,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.jsx'])
     </head>
     <body class="min-h-screen bg-[#F3F4EF] text-[#1A1A1A] antialiased">
-        <div id="root"></div>
+        <div id="app"></div>
     </body>
 </html>
+
