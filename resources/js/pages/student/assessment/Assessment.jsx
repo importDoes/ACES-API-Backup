@@ -334,7 +334,7 @@ function Assessment() {
             <section className="assessment-content">
               <article className="assessment-question-card">
                 <span className="assessment-eyebrow">
-                  {question.route_name?.toUpperCase()} ·{" "}
+                  {getRouteName(question.route_code).toUpperCase()} ·{" "}
                   {dimensionLabels[question.dimension_code] ??
                     "CAREER ASSESSMENT"}
                 </span>
@@ -466,7 +466,7 @@ function Assessment() {
                     <div>
                       <span className="assessment-eyebrow">
                         QUESTION {index + 1} ·{" "}
-                        {item.route_name?.toUpperCase()} ·{" "}
+                        {getRouteName(item.route_code).toUpperCase()} ·{" "}
                         {dimensionLabels[item.dimension_code] ??
                           "CAREER ASSESSMENT"}
                       </span>
