@@ -36,6 +36,8 @@ class DatabaseSeeder extends Seeder
             AdminSeeder::class,
             RiasecTypesSeeder::class,
             CareerPathwaysSeeder::class,
+            RoadmapTemplateSeeder::class,
+
         ]);
     }
 }

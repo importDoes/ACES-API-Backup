@@ -27,17 +27,21 @@ class AssessmentResponseRequest extends FormRequest
         return [
             'assessment_session_id' => [
                 $update ? 'prohibited' : 'required',
+                'integer',
                 'exists:assessment_sessions,id',
             ],
 
             'assessment_question_id' => [
                 $update ? 'prohibited' : 'required',
-                'exists:assessment_questions,id',
+                'integer',
+                Rule::exists('assessment_questions', 'id')
+                    ->where('is_active', true),
             ],
 
             'assessment_option_id' => [
                 'sometimes',
                 'nullable',
+                'integer',
                 Rule::exists('assessment_options', 'id')
                     ->where('assessment_question_id', $questionId),
             ],

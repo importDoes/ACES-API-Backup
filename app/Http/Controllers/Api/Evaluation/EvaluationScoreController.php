@@ -13,6 +13,7 @@ class EvaluationScoreController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = ApiAccess::user($request);
+
         $query = EvaluationScore::with([
             'evaluation',
             'assessmentIndicator',
@@ -34,11 +35,13 @@ class EvaluationScoreController extends Controller
     public function show(Request $request, EvaluationScore $evaluationScore): JsonResponse
     {
         $user = ApiAccess::user($request);
+
         $ownerId = $evaluationScore->evaluation?->assessmentSession?->learner?->users_id;
 
         if (!ApiAccess::isStaff($user) && $ownerId !== $user?->id) {
             return ApiAccess::forbidden();
         }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Evaluation score retrieved successfully.',

@@ -10,6 +10,7 @@ class RoadmapTemplate extends Model
 {
     protected $fillable = [
         'career_pathway_id',
+        'recommendation_route_id',
         'title',
         'description',
         'is_active',
@@ -22,9 +23,16 @@ class RoadmapTemplate extends Model
         ];
     }
 
+    // Legacy pathway relationship.
     public function careerPathway(): BelongsTo
     {
         return $this->belongsTo(CareerPathway::class);
+    }
+
+    // New SkillUp Path / CareerPath relationship.
+    public function recommendationRoute(): BelongsTo
+    {
+        return $this->belongsTo(RecommendationRoute::class);
     }
 
     public function steps(): HasMany

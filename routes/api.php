@@ -1,14 +1,20 @@
+
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers as Controllers;
+use App\Http\Middleware\EnsureStaffRole;
 
+/*
+|--------------------------------------------------------------------------
+| Test Route
+|--------------------------------------------------------------------------
+*/
 
 Route::get('/test', function () {
-  return response()->json([
-    'message' => 'ACES API is working!'
-  ]);
+    return response()->json([
+        'message' => 'ACES API is working!'
+    ]);
 });
 
 /*
@@ -17,88 +23,171 @@ Route::get('/test', function () {
 |--------------------------------------------------------------------------
 */
 
-Route::group([
-  'middleware' => 'api',
-  'prefix' => 'auth',
-], function () {
+Route::prefix('auth')->group(function () {
 
-  // Public authentication route
-  Route::post('login', [Controllers\AuthController::class, 'login']);
+    // Public authentication
+    Route::post('login', [
+        Controllers\AuthController::class,
+        'login'
+    ]);
 
-  // Protected authentication routes
-  Route::middleware('auth:api')->group(function () {
-    Route::post('logout', [Controllers\AuthController::class, 'logout']);
-    Route::post('refresh', [Controllers\AuthController::class, 'refresh']);
-    Route::get('me', [Controllers\AuthController::class, 'me']);
-  });
+    // Protected authentication
+    Route::middleware('auth:api')->group(function () {
+
+        Route::post('logout', [
+            Controllers\AuthController::class,
+            'logout'
+        ]);
+
+        Route::post('refresh', [
+            Controllers\AuthController::class,
+            'refresh'
+        ]);
+
+        Route::get('me', [
+            Controllers\AuthController::class,
+            'me'
+        ]);
+    });
 });
 
-Route::middleware('auth:api')->post('register', [
-  Controllers\RegisterController::class,
-  'register'
+/*
+|--------------------------------------------------------------------------
+| Registration Routes
+|--------------------------------------------------------------------------
+*/
+
+// Public registration
+Route::post('register', [
+    Controllers\RegisterController::class,
+    'register'
 ]);
 
 /*
 |--------------------------------------------------------------------------
-| Public API Resources
+| Reference and Configuration Resources
 |--------------------------------------------------------------------------
 */
 
-// Route::apiResources([
-//   'users' => Controllers\UserController::class,
-//   'permissions' => Controllers\PermissionController::class,
-//   'roles' => Controllers\RoleController::class,
-//   'addresses' => Controllers\AddressController::class,
-//   'user-details' => Controllers\UserDetailController::class,
-// ]);
+$referenceResources = [
 
-Route::middleware(['auth:api', \App\Http\Middleware\EnsureStaffRole::class])->group(function () {
-  Route::apiResources([
-    'users' => Controllers\UserController::class,
-    'permissions' => Controllers\PermissionController::class,
-    'roles' => Controllers\RoleController::class,
-    'guidance-personnel' => Controllers\Api\User\GuidancePersonnelController::class,
-    'guidance-reviews' => Controllers\Api\Guidance\GuidanceReviewController::class,
-  ]);
-});
-
-Route::middleware('auth:api')->group(function () {
-  Route::apiResources([
-    'addresses' => Controllers\AddressController::class,
-    'user-details' => Controllers\UserDetailController::class,
-    'learners' => Controllers\LearnerController::class,
-    'academic-records' => Controllers\Api\User\AcademicRecordController::class,
-
-    'evaluations' => Controllers\Api\Evaluation\EvaluationController::class,
-    'evaluation-scores' => Controllers\Api\Evaluation\EvaluationScoreController::class,
-    'recommendations' => Controllers\Api\Evaluation\RecommendationController::class,
-
-    'learner-roadmaps' => Controllers\Api\Roadmap\LearnerRoadmapController::class,
-    'learner-roadmap-steps' => Controllers\Api\Roadmap\LearnerRoadmapStepController::class,
-    'learner-reports' => Controllers\Api\Roadmap\LearnerReportController::class,
-  ]);
-
-  $referenceResources = [
+    // Assessment Configuration
     'assessment-dimensions' => Controllers\Api\Assessment\AssessmentDimensionController::class,
     'assessment-indicators' => Controllers\Api\Assessment\IndicatorController::class,
     'assessment-questions' => Controllers\Api\Assessment\AssessmentQuestionController::class,
     'assessment-options' => Controllers\Api\Assessment\AssessmentOptionController::class,
+
+    // RIASEC and Scoring Configuration
     'riasec-types' => Controllers\Api\Scoring\RiasecTypeController::class,
     'indicator-riasec-mappings' => Controllers\Api\Scoring\IndicatorRiasecMappingController::class,
     'option-indicator-scores' => Controllers\Api\Scoring\OptionRiasecMappingController::class,
+
+    // Career Configuration
     'career-pathways' => Controllers\Api\Career\CareerPathwayController::class,
     'pathway-criteria' => Controllers\Api\Career\PathwayCriteriaController::class,
     'occupational-fields' => Controllers\Api\Career\OccupationalFieldController::class,
     'occupations' => Controllers\Api\Career\OccupationController::class,
+
+    // Roadmap Templates
     'roadmap-templates' => Controllers\Api\Roadmap\RoadmapTemplateController::class,
     'roadmap-steps' => Controllers\Api\Roadmap\RoadmapStepController::class,
-  ];
+];
 
-  Route::apiResources($referenceResources, ['only' => ['index', 'show']]);
-  Route::middleware(\App\Http\Middleware\EnsureStaffRole::class)->group(function () use ($referenceResources) {
-    Route::apiResources($referenceResources, ['only' => ['store', 'update', 'destroy']]);
-  });
+/*
+|--------------------------------------------------------------------------
+| Reference Resource Access
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function () use ($referenceResources) {
+
+    // Authenticated users can view reference data
+    Route::apiResources($referenceResources, [
+        'only' => ['index', 'show']
+    ]);
+
+    // Only staff can manage reference data
+    Route::middleware(EnsureStaffRole::class)->group(function () use ($referenceResources) {
+
+        Route::apiResources($referenceResources, [
+            'only' => ['store', 'update', 'destroy']
+        ]);
+
+    });
+
 });
+
+/*
+|--------------------------------------------------------------------------
+| User and Learner Resources
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function () {
+
+    Route::apiResources([
+        'addresses' => Controllers\AddressController::class,
+        'user-details' => Controllers\UserDetailController::class,
+        'learners' => Controllers\LearnerController::class,
+        'academic-records' => Controllers\Api\User\AcademicRecordController::class,
+    ]);
+
+});
+
+/*
+|--------------------------------------------------------------------------
+| Evaluation and Recommendation Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function () {
+
+    Route::apiResource(
+        'evaluations',
+        Controllers\Api\Evaluation\EvaluationController::class
+    )->only(['index', 'show']);
+
+    Route::apiResource(
+        'evaluation-scores',
+        Controllers\Api\Evaluation\EvaluationScoreController::class
+    )->only(['index', 'show']);
+
+    Route::apiResource(
+        'recommendations',
+        Controllers\Api\Evaluation\RecommendationController::class
+    )->only(['index', 'show']);
+
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| Learner Roadmap and Report Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function () {
+
+    // Learner roadmaps: viewing only
+    Route::apiResource(
+        'learner-roadmaps',
+        Controllers\Api\Roadmap\LearnerRoadmapController::class
+    )->only(['index', 'show']);
+
+    // Learner roadmap steps
+    Route::apiResource(
+        'learner-roadmap-steps',
+        Controllers\Api\Roadmap\LearnerRoadmapStepController::class
+    );
+
+    // Learner reports
+    Route::apiResource(
+        'learner-reports',
+        Controllers\Api\Roadmap\LearnerReportController::class
+    )->only(['index', 'store', 'show', 'destroy']);
+
+});
+
 
 /*
 |--------------------------------------------------------------------------
@@ -108,6 +197,23 @@ Route::middleware('auth:api')->group(function () {
 
 Route::middleware('auth:api')->group(function () {
 
+    // Route::apiResources([
+
+    //     'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
+    //     'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
+
+    // ]);
+
+    Route::apiResource(
+        'assessment-sessions',
+        Controllers\Api\Assessment\AssessmentSessionController::class
+    )->only(['index', 'store', 'show']);
+
+    Route::apiResource(
+        'assessment-responses',
+        Controllers\Api\Assessment\AssessmentResponseController::class
+    )->only(['index', 'store', 'show', 'update', 'destroy']);
+
     Route::post(
         'assessment-sessions/{assessmentSession}/submit',
         [
@@ -116,54 +222,58 @@ Route::middleware('auth:api')->group(function () {
         ]
     );
 
-    Route::apiResources([
-        'assessment-sessions' => Controllers\Api\Assessment\AssessmentSessionController::class,
-        'assessment-responses' => Controllers\Api\Assessment\AssessmentResponseController::class,
-    ]);
-
 });
+
 
 /*
 |--------------------------------------------------------------------------
-| New Route Assessment API (SkillUp / CareerPath)
+| Route Assessment API (SkillUp / CareerPath)
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:api')->prefix('route-assessment')->group(function () {
+Route::middleware('auth:api')
+    ->prefix('route-assessment')
+    ->group(function () {
 
-    Route::get(
-        '/my-sessions',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'mySessions']
-    );
+        // Retrieve active assessment questions.
+        Route::get('/questions', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'questions'
+        ]);
 
-    Route::middleware(\App\Http\Middleware\EnsureStaffRole::class)->get(
-        '/sessions',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'indexSessions']
-    );
+        // Retrieve the authenticated learner's assessment history.
+        Route::get('/my-sessions', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'mySessions'
+        ]);
 
-    Route::get(
-        '/questions',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'questions']
-    );
+        // Only authorized staff can view all learner sessions.
+        Route::middleware(EnsureStaffRole::class)->get('/sessions', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'indexSessions'
+        ]);
 
-    Route::post(
-        '/sessions',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'start']
-    );
+        // Start a route assessment session.
+        Route::post('/sessions', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'start'
+        ]);
 
-    Route::post(
-        '/sessions/{session}/responses',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'saveResponses']
-    );
+        // Save learner responses.
+        Route::post('/sessions/{session}/responses', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'saveResponses'
+        ]);
 
-    Route::post(
-        '/sessions/{session}/evaluate',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'evaluate']
-    );
+        // Evaluate learner responses.
+        Route::post('/sessions/{session}/evaluate', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'evaluate'
+        ]);
 
-    Route::get(
-        '/sessions/{session}/result',
-        [Controllers\Api\Assessment\RouteAssessmentController::class, 'result']
-    );
-
-});
+        // Retrieve assessment results.
+        Route::get('/sessions/{session}/result', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'result'
+        ]);
+    });

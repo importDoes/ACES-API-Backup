@@ -13,6 +13,7 @@ class RecommendationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = ApiAccess::user($request);
+
         $query = Recommendation::with([
             'evaluation',
             'careerPathway',
@@ -34,11 +35,13 @@ class RecommendationController extends Controller
     public function show(Request $request, Recommendation $recommendation): JsonResponse
     {
         $user = ApiAccess::user($request);
+
         $ownerId = $recommendation->evaluation?->assessmentSession?->learner?->users_id;
 
         if (!ApiAccess::isStaff($user) && $ownerId !== $user?->id) {
             return ApiAccess::forbidden();
         }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Recommendation retrieved successfully.',

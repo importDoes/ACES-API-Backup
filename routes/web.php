@@ -2,5 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::view('/{any?}', 'welcome')->where('any', '.*');
+// React application entry point
+Route::get('/', function () {
+    return view('welcome');
+});
 
+// React frontend routes fallback
+Route::get('/{any}', function () {
+    return view('welcome');
+})->where('any', '.*');

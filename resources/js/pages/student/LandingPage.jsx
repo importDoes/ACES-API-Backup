@@ -38,7 +38,8 @@ const FEATURE_CARDS = [
 ];
 
 export default function LandingPage() {
-    const [assessmentStatus, setAssessmentStatus] = useState('{assessmentStatus}');
+    // const [assessmentStatus, setAssessmentStatus] = useState('{assessmentStatus}');
+    const [assessmentStatus, setAssessmentStatus] = useState("Not Started");
 
     useEffect(() => {
         let active = true;
@@ -48,7 +49,7 @@ export default function LandingPage() {
                 if (!active) return;
                 const sessions = Array.isArray(res.data?.data) ? res.data.data : [];
                 if (sessions.length === 0) {
-                    setAssessmentStatus('{assessmentStatus}');
+                    setAssessmentStatus("Not Started");
                 } else if (sessions[0]?.evaluation) {
                     setAssessmentStatus('Completed');
                 } else {
@@ -122,7 +123,7 @@ export default function LandingPage() {
 
                         <div className="mt-8 flex flex-wrap items-center gap-4">
                             <Link
-                                to="/processing"
+                                to="/assessment"
                                 className="rounded-full bg-[#F1D65C] px-6 py-3 text-xs font-bold text-[#18231D] hover:bg-[#ebd04f] transition-colors"
                             >
                                 Start Assessment

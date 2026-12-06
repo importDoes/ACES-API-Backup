@@ -14,58 +14,86 @@ class LearnerReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = ApiAccess::user($request);
-        $query = LearnerReport::with('evaluation');
+
+        if (!$user) {
+            return ApiAccess::forbidden('Unauthenticated.');
+        }
+
+        $query = LearnerReport::with([
+            'evaluation',
+            'generatedBy',
+        ]);
 
         if (!ApiAccess::isStaff($user)) {
-            $query->whereHas('evaluation.assessmentSession.learner', function ($q) use ($user) {
-                $q->where('users_id', $user?->id);
-            });
+            $query->whereHas(
+                'evaluation.assessmentSession.learner',
+                fn ($learnerQuery) => $learnerQuery->where('users_id', $user->id)
+            );
         }
 
         return response()->json([
             'status' => 'success',
             'message' => 'Learner reports retrieved successfully.',
-            'data' => $query->paginate(15),
+            'data' => $query->latest()->paginate(15),
         ]);
     }
 
     public function store(LearnerReportRequest $request): JsonResponse
     {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user)) {
-            return ApiAccess::forbidden();
+
+        if (!$user || !ApiAccess::isStaff($user)) {
+            return ApiAccess::forbidden('Only authorized staff can generate learner reports.');
         }
 
-        // Report generation should be handled by a dedicated service.
-        // This endpoint should eventually call that service.
-
+        // Report generation will be implemented through a dedicated service.
         return response()->json([
             'status' => 'error',
             'message' => 'Report generation service has not been implemented yet.',
         ], 501);
     }
 
-    public function show(Request $request, LearnerReport $learnerReport): JsonResponse
-    {
+    public function show(
+        Request $request,
+        LearnerReport $learnerReport
+    ): JsonResponse {
         $user = ApiAccess::user($request);
-        $ownerId = $learnerReport->evaluation?->assessmentSession?->learner?->users_id;
-        if (!ApiAccess::isStaff($user) && $ownerId !== $user?->id) {
-            return ApiAccess::forbidden();
+
+        if (!$user) {
+            return ApiAccess::forbidden('Unauthenticated.');
+        }
+
+        if (!ApiAccess::isStaff($user)) {
+            $belongsToUser = $learnerReport->evaluation()
+                ->whereHas(
+                    'assessmentSession.learner',
+                    fn ($query) => $query->where('users_id', $user->id)
+                )
+                ->exists();
+
+            if (!$belongsToUser) {
+                return ApiAccess::forbidden('You are not authorized to view this report.');
+            }
         }
 
         return response()->json([
             'status' => 'success',
             'message' => 'Learner report retrieved successfully.',
-            'data' => $learnerReport->load('evaluation'),
+            'data' => $learnerReport->load([
+                'evaluation',
+                'generatedBy',
+            ]),
         ]);
     }
 
-    public function destroy(Request $request, LearnerReport $learnerReport): JsonResponse
-    {
+    public function destroy(
+        Request $request,
+        LearnerReport $learnerReport
+    ): JsonResponse {
         $user = ApiAccess::user($request);
-        $ownerId = $learnerReport->evaluation?->assessmentSession?->learner?->users_id;
-        if (!ApiAccess::isStaff($user) && $ownerId !== $user?->id) {
-            return ApiAccess::forbidden();
+
+        if (!$user || !ApiAccess::isStaff($user)) {
+            return ApiAccess::forbidden('Only authorized staff can delete learner reports.');
         }
 
         $learnerReport->delete();

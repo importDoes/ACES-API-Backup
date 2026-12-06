@@ -7,8 +7,7 @@
 @source '../../Criss/**/*.{js,jsx,ts,tsx}';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --color-aces-green: #176444;
     --color-aces-green-dark: #124f36;
     --color-aces-forest: #18231D;

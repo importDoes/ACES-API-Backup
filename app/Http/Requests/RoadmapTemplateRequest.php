@@ -7,29 +7,34 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RoadmapTemplateRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         $update = $this->isMethod('PUT') || $this->isMethod('PATCH');
 
         return [
             'career_pathway_id' => [
-                $update ? 'sometimes' : 'required',
+                $update ? 'sometimes' : 'required_without:recommendation_route_id',
+                'nullable',
                 'exists:career_pathways,id',
             ],
-            'title' => [$update ? 'sometimes' : 'required', 'string', 'max:255'],
+
+            'recommendation_route_id' => [
+                $update ? 'sometimes' : 'required_without:career_pathway_id',
+                'nullable',
+                'exists:recommendation_routes,id',
+            ],
+
+            'title' => [
+                $update ? 'sometimes' : 'required',
+                'string',
+                'max:255',
+            ],
+
             'description' => ['sometimes', 'nullable', 'string'],
             'is_active' => ['sometimes', 'boolean'],
         ];

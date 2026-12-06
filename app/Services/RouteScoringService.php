@@ -2,9 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\RouteAssessmentQuestion;
 use App\Models\RouteAssessmentSession;
-use App\Models\RouteEvaluation;
 use App\Models\RouteDimensionScore;
+use App\Models\RouteEvaluation;
 use App\Models\RouteRecommendation;
 use App\Models\RecommendationRoute;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,11 @@ class RouteScoringService
         'READINESS' => 25,
     ];
 
+    private const SUPPORTED_RESPONSE_TYPES = [
+        'agreement',
+        'experience',
+    ];
+
     private const MINIMUM_SCORE = 50;
     private const MINIMUM_DIFFERENCE = 5;
 
@@ -31,38 +37,51 @@ class RouteScoringService
                 'responses.question',
             ])->findOrFail($sessionId);
 
-            $routes = RecommendationRoute::whereIn('code', [
-                'SKILLUP',
-                'CAREERPATH',
-            ])->get()->keyBy('code');
-
-            if ($routes->count() !== 2) {
+            // Validate the scoring weights before evaluation.
+            if (array_sum(self::WEIGHTS) !== 100) {
                 throw new \RuntimeException(
-                    'Both SkillUp and CareerPath routes must exist.'
+                    'Route assessment weights must total 100%.'
                 );
             }
 
-            $questions = \App\Models\RouteAssessmentQuestion::whereIn(
+            // Retrieve both active recommendation routes.
+            $routes = RecommendationRoute::whereIn('code', [
+                'SKILLUP',
+                'CAREERPATH',
+            ])
+                ->where('is_active', true)
+                ->get()
+                ->keyBy('code');
+
+            if (
+                !$routes->has('SKILLUP') ||
+                !$routes->has('CAREERPATH')
+            ) {
+                throw new \RuntimeException(
+                    'Both SkillUp and CareerPath routes must exist and be active.'
+                );
+            }
+
+            // Retrieve all active, required questions.
+            $questions = RouteAssessmentQuestion::whereIn(
                 'recommendation_route_id',
                 $routes->pluck('id')
-            )->where('is_active', true)->where('is_required', true)->get();
+            )
+                ->where('is_active', true)
+                ->where('is_required', true)
+                ->get();
 
             $responses = $session->responses->keyBy(
                 'route_assessment_question_id'
             );
 
-            $missing = $questions->contains(function ($question) use ($responses) {
-                $response = $responses->get($question->id);
+            // Validate question configuration and stored responses
+            // before creating any evaluation records.
+            $this->validateAssessmentConfiguration($routes, $questions);
 
-                return !$response || !$response->option;
-            });
+            $this->validateResponses($questions, $responses);
 
-            if ($missing) {
-                throw new \InvalidArgumentException(
-                    'The assessment is incomplete. Please answer all required questions.'
-                );
-            }
-
+            // Create or retrieve the evaluation only after validation.
             $evaluation = RouteEvaluation::updateOrCreate(
                 ['route_assessment_session_id' => $session->id],
                 [
@@ -78,6 +97,7 @@ class RouteScoringService
             $scores = [];
 
             foreach ($routes as $code => $route) {
+
                 $routeQuestions = $questions->where(
                     'recommendation_route_id',
                     $route->id
@@ -86,28 +106,27 @@ class RouteScoringService
                 $weightedTotal = 0;
 
                 foreach (self::WEIGHTS as $dimension => $weight) {
+
                     $dimensionQuestions = $routeQuestions->where(
                         'dimension_code',
                         $dimension
                     );
 
-                    if ($dimensionQuestions->isEmpty()) {
-                        throw new \RuntimeException(
-                            "Missing {$dimension} questions for {$code}."
-                        );
-                    }
-
-                    $values = $dimensionQuestions->map(function ($question) use ($responses) {
-                        return (float) $responses
-                            ->get($question->id)
-                            ->option
-                            ->score_value;
-                    });
+                    $values = $dimensionQuestions->map(
+                        function ($question) use ($responses) {
+                            return (float) $responses
+                                ->get($question->id)
+                                ->option
+                                ->score_value;
+                        }
+                    );
 
                     $average = $values->avg();
 
+                    // Normalize the 1–5 score to a 0–100 scale.
                     $normalized = (($average - 1) / 4) * 100;
 
+                    // Apply the approved dimension weight.
                     $weighted = ($normalized * $weight) / 100;
 
                     $weightedTotal += $weighted;
@@ -138,8 +157,10 @@ class RouteScoringService
                 $careerpath < self::MINIMUM_SCORE
             ) {
                 $status = 'no_clear_recommendation';
+
             } elseif ($difference < self::MINIMUM_DIFFERENCE) {
                 $status = 'close_result';
+
             } else {
                 $recommendedRoute = $skillup > $careerpath
                     ? $routes['SKILLUP']
@@ -162,6 +183,7 @@ class RouteScoringService
                 'evaluated_at' => now(),
             ]);
 
+            // Rank both routes for comparison.
             $rankedRoutes = [
                 [
                     'route' => $routes['SKILLUP'],
@@ -179,6 +201,7 @@ class RouteScoringService
             );
 
             foreach ($rankedRoutes as $index => $item) {
+
                 RouteRecommendation::create([
                     'route_evaluation_id' => $evaluation->id,
                     'recommendation_route_id' => $item['route']->id,
@@ -199,6 +222,111 @@ class RouteScoringService
         });
     }
 
+    /**
+     * Validate route questions and scoring configuration.
+     */
+    private function validateAssessmentConfiguration(
+        $routes,
+        $questions
+    ): void {
+        foreach (['SKILLUP', 'CAREERPATH'] as $code) {
+
+            $route = $routes->get($code);
+
+            $routeQuestions = $questions->where(
+                'recommendation_route_id',
+                $route->id
+            );
+
+            foreach ($routeQuestions as $question) {
+
+                if (!array_key_exists(
+                    $question->dimension_code,
+                    self::WEIGHTS
+                )) {
+                    throw new \RuntimeException(
+                        "Unsupported assessment dimension: {$question->dimension_code}."
+                    );
+                }
+
+                if (!in_array(
+                    $question->response_type,
+                    self::SUPPORTED_RESPONSE_TYPES,
+                    true
+                )) {
+                    throw new \RuntimeException(
+                        "Unsupported response type for question ID {$question->id}."
+                    );
+                }
+            }
+
+            foreach (self::WEIGHTS as $dimension => $weight) {
+
+                $dimensionQuestions = $routeQuestions->where(
+                    'dimension_code',
+                    $dimension
+                );
+
+                if ($dimensionQuestions->isEmpty()) {
+                    throw new \RuntimeException(
+                        "Missing {$dimension} questions for {$code}."
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * Validate stored responses before calculating scores.
+     */
+    private function validateResponses(
+        $questions,
+        $responses
+    ): void {
+        foreach ($questions as $question) {
+
+            $response = $responses->get($question->id);
+
+            if (!$response || !$response->option) {
+                throw new \InvalidArgumentException(
+                    'The assessment is incomplete. Please answer all required questions.'
+                );
+            }
+
+            // Confirm that the response references the correct question.
+            if (
+                (int) $response->route_assessment_question_id !==
+                (int) $question->id
+            ) {
+                throw new \RuntimeException(
+                    "Invalid response-question relationship for question ID {$question->id}."
+                );
+            }
+
+            // Confirm that the selected option belongs to that question.
+            if (
+                (int) $response->option->route_assessment_question_id !==
+                (int) $question->id
+            ) {
+                throw new \RuntimeException(
+                    "Invalid option-question relationship for question ID {$question->id}."
+                );
+            }
+
+            // Ensure every score follows the expected 1–5 scale.
+            $score = $response->option->score_value;
+
+            if ($score < 1 || $score > 5) {
+                throw new \RuntimeException(
+                    "Invalid score value for question ID {$question->id}."
+                );
+            }
+        }
+    }
+
+    /**
+     * Build a preliminary recommendation explanation.
+     */
     private function buildExplanation(
         float $skillup,
         float $careerpath,

@@ -236,7 +236,7 @@ function Assessment() {
         <button
           type="button"
           className="assessment-access-button"
-          onClick={() => navigate("/login")}
+          onClick={() => navigate("/landing")}
         >
           STUDENT ACCESS
         </button>
@@ -664,11 +664,11 @@ function Assessment() {
             </p>
 
             <button
-              type="button"
-              className="next-question-button"
-              onClick={() => navigate("/student")}
+                type="button"
+                className="next-question-button"
+                onClick={() => navigate("/roadmap")}
             >
-              Return to home
+                View My Personalized Roadmap
             </button>
           </section>
         )}

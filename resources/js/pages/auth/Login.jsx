@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import logo from "../../assets/logo.png";
 import "../../styles/auth/login.css";
+// import LandingPage from "../pages/student/LandingPage";
 
 function Login() {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ function Login() {
       localStorage.setItem("aces_access_token", token);
 
       // Redirect after successful authentication.
-      navigate("/assessment", { replace: true });
+      navigate("/landing", { replace: true });
 
     } catch (err) {
       const validationErrors = err.response?.data?.errors;

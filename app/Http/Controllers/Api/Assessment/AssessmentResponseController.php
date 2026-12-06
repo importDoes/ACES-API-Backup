@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api\Assessment;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AssessmentResponseRequest;
+use App\Models\AssessmentQuestion;
 use App\Models\AssessmentResponse;
-use App\Models\AssessmentSession;
 use App\Models\Learner;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class AssessmentResponseController extends Controller
 {
@@ -27,6 +28,36 @@ class AssessmentResponseController extends Controller
     }
 
     /**
+     * Verify response ownership and return its session.
+     */
+    private function authorizeResponse(
+        AssessmentResponse $assessmentResponse
+    ) {
+        $session = $assessmentResponse->session;
+
+        abort_unless(
+            $session &&
+            $session->learner_id === $this->currentLearner()->id,
+            403,
+            'You are not authorized to access this response.'
+        );
+
+        return $session;
+    }
+
+    /**
+     * Ensure the session is still accepting responses.
+     */
+    private function ensureSessionInProgress($session): void
+    {
+        abort_unless(
+            $session->status === 'in_progress',
+            409,
+            'Responses cannot be modified because this assessment session is not in progress.'
+        );
+    }
+
+    /**
      * Display only the authenticated learner's responses.
      */
     public function index(): JsonResponse
@@ -35,7 +66,10 @@ class AssessmentResponseController extends Controller
 
         $responses = AssessmentResponse::whereHas(
             'session',
-            fn ($query) => $query->where('learner_id', $learner->id)
+            fn ($query) => $query->where(
+                'learner_id',
+                $learner->id
+            )
         )
             ->with(['session', 'question', 'option'])
             ->paginate(15);
@@ -48,20 +82,57 @@ class AssessmentResponseController extends Controller
     }
 
     /**
-     * Save a response to the authenticated learner's session.
+     * Save or update a response in the authenticated learner's session.
      */
-    public function store(AssessmentResponseRequest $request): JsonResponse
-    {
+    public function store(
+        AssessmentResponseRequest $request
+    ): JsonResponse {
         $learner = $this->currentLearner();
-
         $data = $request->validated();
 
-        $session = $learner->assessmentSessions()
-            ->findOrFail($data['assessment_session_id']);
+        $response = DB::transaction(function () use ($learner, $data) {
+            $session = $learner->assessmentSessions()
+                ->whereKey($data['assessment_session_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        unset($data['assessment_session_id']);
+            $this->ensureSessionInProgress($session);
 
-        $response = $session->responses()->create($data);
+            $question = AssessmentQuestion::query()
+                ->where('is_active', true)
+                ->findOrFail($data['assessment_question_id']);
+
+            if (!empty($data['assessment_option_id'])) {
+                $question->options()
+                    ->findOrFail($data['assessment_option_id']);
+            }
+
+            $existingResponse = $session->responses()
+                ->where(
+                    'assessment_question_id',
+                    $question->id
+                )
+                ->first();
+
+            $responseData = [];
+
+            foreach ([
+                'assessment_option_id',
+                'answer_text',
+                'numeric_answer',
+            ] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $responseData[$field] = $data[$field];
+                }
+            }
+
+            return $session->responses()->updateOrCreate(
+                [
+                    'assessment_question_id' => $question->id,
+                ],
+                $responseData
+            );
+        });
 
         return response()->json([
             'status' => 'success',
@@ -71,20 +142,16 @@ class AssessmentResponseController extends Controller
                 'question',
                 'option',
             ]),
-        ], 201);
+        ]);
     }
 
     /**
      * Display a response owned by the authenticated learner.
      */
-    public function show(AssessmentResponse $assessmentResponse): JsonResponse
-    {
-        abort_unless(
-            $assessmentResponse->session()
-                ->where('learner_id', $this->currentLearner()->id)
-                ->exists(),
-            403
-        );
+    public function show(
+        AssessmentResponse $assessmentResponse
+    ): JsonResponse {
+        $this->authorizeResponse($assessmentResponse);
 
         return response()->json([
             'status' => 'success',
@@ -98,45 +165,81 @@ class AssessmentResponseController extends Controller
     }
 
     /**
-     * Update a response owned by the authenticated learner.
+     * Update a response while its session is in progress.
      */
     public function update(
         AssessmentResponseRequest $request,
         AssessmentResponse $assessmentResponse
     ): JsonResponse {
-        abort_unless(
-            $assessmentResponse->session()
-                ->where('learner_id', $this->currentLearner()->id)
-                ->exists(),
-            403
-        );
+        $data = $request->validated();
 
-        $assessmentResponse->update($request->validated());
+        $response = DB::transaction(function () use (
+            $assessmentResponse,
+            $data
+        ) {
+            $session = $this->authorizeResponse($assessmentResponse);
+
+            $session = $session->newQuery()
+                ->whereKey($session->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->ensureSessionInProgress($session);
+
+            if (
+                array_key_exists('assessment_option_id', $data) &&
+                $data['assessment_option_id'] !== null
+            ) {
+                $assessmentResponse->question->options()
+                    ->findOrFail($data['assessment_option_id']);
+            }
+
+            $responseData = [];
+
+            foreach ([
+                'assessment_option_id',
+                'answer_text',
+                'numeric_answer',
+            ] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $responseData[$field] = $data[$field];
+                }
+            }
+
+            $assessmentResponse->update($responseData);
+
+            return $assessmentResponse->fresh()->load([
+                'session',
+                'question',
+                'option',
+            ]);
+        });
 
         return response()->json([
             'status' => 'success',
             'message' => 'Assessment response updated successfully.',
-            'data' => $assessmentResponse->fresh()->load([
-                'session',
-                'question',
-                'option',
-            ]),
+            'data' => $response,
         ]);
     }
 
     /**
-     * Delete a response owned by the authenticated learner.
+     * Delete a response only while its session is in progress.
      */
-    public function destroy(AssessmentResponse $assessmentResponse): JsonResponse
-    {
-        abort_unless(
-            $assessmentResponse->session()
-                ->where('learner_id', $this->currentLearner()->id)
-                ->exists(),
-            403
-        );
+    public function destroy(
+        AssessmentResponse $assessmentResponse
+    ): JsonResponse {
+        DB::transaction(function () use ($assessmentResponse) {
+            $session = $this->authorizeResponse($assessmentResponse);
 
-        $assessmentResponse->delete();
+            $session = $session->newQuery()
+                ->whereKey($session->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->ensureSessionInProgress($session);
+
+            $assessmentResponse->delete();
+        });
 
         return response()->json([
             'status' => 'success',

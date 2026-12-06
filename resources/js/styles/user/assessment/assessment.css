@@ -684,3 +684,135 @@
     transition: none !important;
   }
 }
+
+
+/* =========================================
+   ASSESSMENT RESULTS REFINEMENTS
+========================================= */
+
+/* Main results container */
+.assessment-review-card {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.assessment-review-card > h2 {
+    margin-bottom: 12px;
+}
+
+/* Recommendation / guidance review card
+   Scoped so standalone success cards remain unchanged */
+.assessment-review-card > .assessment-success-card {
+    width: 100%;
+    max-width: none;
+    margin: 24px 0;
+    padding: 28px 32px;
+    text-align: left;
+    border-radius: 16px;
+}
+
+.assessment-review-card > .assessment-success-card h2 {
+    margin-bottom: 10px;
+}
+
+.assessment-review-card > .assessment-success-card p {
+    margin-bottom: 0;
+    line-height: 1.7;
+}
+
+/* Results sections */
+.assessment-review-card .review-list {
+    width: 100%;
+    margin-top: 32px;
+    gap: 14px;
+}
+
+.assessment-review-card .review-list > h3 {
+    margin-bottom: 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+/* Individual result items */
+.assessment-review-card .review-item {
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 12px;
+}
+
+.assessment-review-card .review-item > div {
+    width: 100%;
+    min-width: 0;
+}
+
+.assessment-review-card .review-item h3 {
+    margin: 6px 0 8px;
+    line-height: 1.4;
+}
+
+.assessment-review-card .review-item p {
+    margin: 5px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* Dimension and pathway labels */
+.assessment-review-card .assessment-eyebrow {
+    display: inline-block;
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+/* Guidance review notice */
+.assessment-review-card .review-description {
+    margin: 28px 0 20px;
+    padding: 16px 20px;
+    line-height: 1.7;
+    border-radius: 10px;
+}
+
+/* Roadmap navigation */
+.assessment-review-card > .next-question-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    max-width: 100%;
+    margin-top: 8px;
+}
+
+/* Keyboard accessibility */
+.assessment-option:focus-within {
+    outline: 3px solid rgba(59, 130, 246, 0.35);
+    outline-offset: 3px;
+}
+
+.assessment-review-card button:focus-visible,
+.assessment-navigation button:focus-visible {
+    outline: 3px solid rgba(59, 130, 246, 0.45);
+    outline-offset: 3px;
+}
+
+/* Responsive results */
+@media (max-width: 600px) {
+    .assessment-review-card > .assessment-success-card {
+        padding: 22px 18px;
+    }
+
+    .assessment-review-card .review-item {
+        padding: 17px 16px;
+    }
+
+    .assessment-review-card .review-list {
+        margin-top: 24px;
+    }
+
+    .assessment-review-card > .next-question-button {
+        width: 100%;
+    }
+}

@@ -151,19 +151,10 @@ class RouteAssessmentQuestionSeeder extends Seeder
             ],
         ];
 
-        $dimensions = [
-            'INTEREST' => 25,
-            'SKILLS' => 20,
-            'EDUCATION' => 15,
-            'EXPERIENCE' => 15,
-            'READINESS' => 25,
-        ];
-
         DB::transaction(function () use (
             $questions,
             $agreementOptions,
-            $experienceOptions,
-            $dimensions
+            $experienceOptions
         ) {
             foreach ($questions as $index => $question) {
                 $route = DB::table('recommendation_routes')
@@ -176,25 +167,42 @@ class RouteAssessmentQuestionSeeder extends Seeder
                     );
                 }
 
-                $questionId = DB::table('route_assessment_questions')
-                    ->where('recommendation_route_id', $route->id)
-                    ->where('dimension_code', $question['dimension'])
-                    ->where('question_text', $question['text'])
-                    ->value('id');
+                $identity = [
+                    'recommendation_route_id' => $route->id,
+                    'dimension_code' => $question['dimension'],
+                    'question_text' => $question['text'],
+                ];
 
-                if (!$questionId) {
+                $now = now();
+
+                $questionData = [
+                    'response_type' => $question['type'],
+                    'is_required' => true,
+                    'order_number' => $index + 1,
+                    'is_active' => true,
+                    'updated_at' => $now,
+                ];
+
+                $existingQuestion = DB::table('route_assessment_questions')
+                    ->where($identity)
+                    ->first();
+
+                if ($existingQuestion) {
+                    // Update existing metadata without changing its ID
+                    // or original creation timestamp.
+                    DB::table('route_assessment_questions')
+                        ->where('id', $existingQuestion->id)
+                        ->update($questionData);
+
+                    $questionId = $existingQuestion->id;
+                } else {
+                    // Insert only when the question does not exist.
                     $questionId = DB::table('route_assessment_questions')
-                        ->insertGetId([
-                            'recommendation_route_id' => $route->id,
-                            'dimension_code' => $question['dimension'],
-                            'question_text' => $question['text'],
-                            'response_type' => $question['type'],
-                            'is_required' => true,
-                            'order_number' => $index + 1,
-                            'is_active' => true,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
+                        ->insertGetId(array_merge(
+                            $identity,
+                            $questionData,
+                            ['created_at' => $now]
+                        ));
                 }
 
                 $options = $question['type'] === 'experience'
@@ -202,18 +210,34 @@ class RouteAssessmentQuestionSeeder extends Seeder
                     : $agreementOptions;
 
                 foreach ($options as $score => $label) {
-                    DB::table('route_assessment_options')->updateOrInsert(
-                        [
-                            'route_assessment_question_id' => $questionId,
-                            'score_value' => $score,
-                        ],
-                        [
-                            'option_label' => $label,
-                            'order_number' => $score,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]
-                    );
+                    $optionIdentity = [
+                        'route_assessment_question_id' => $questionId,
+                        'score_value' => $score,
+                    ];
+
+                    $existingOption = DB::table('route_assessment_options')
+                        ->where($optionIdentity)
+                        ->first();
+
+                    $optionData = [
+                        'option_label' => $label,
+                        'order_number' => $score,
+                        'updated_at' => $now,
+                    ];
+
+                    if ($existingOption) {
+                        // Preserve existing option ID and created_at.
+                        DB::table('route_assessment_options')
+                            ->where('id', $existingOption->id)
+                            ->update($optionData);
+                    } else {
+                        DB::table('route_assessment_options')
+                            ->insert(array_merge(
+                                $optionIdentity,
+                                $optionData,
+                                ['created_at' => $now]
+                            ));
+                    }
                 }
             }
         });

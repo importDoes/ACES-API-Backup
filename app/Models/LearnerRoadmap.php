@@ -10,6 +10,7 @@ class LearnerRoadmap extends Model
 {
     protected $fillable = [
         'evaluation_id',
+        'route_evaluation_id',
         'roadmap_template_id',
         'status',
         'started_at',
@@ -24,9 +25,16 @@ class LearnerRoadmap extends Model
         ];
     }
 
+    // Legacy evaluation relationship.
     public function evaluation(): BelongsTo
     {
         return $this->belongsTo(Evaluation::class);
+    }
+
+    // New route assessment relationship.
+    public function routeEvaluation(): BelongsTo
+    {
+        return $this->belongsTo(RouteEvaluation::class);
     }
 
     public function roadmapTemplate(): BelongsTo

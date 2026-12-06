@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Api\Assessment;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AssessmentSessionRequest;
 use App\Models\AssessmentSession;
+use App\Models\AssessmentQuestion;
 use App\Models\Learner;
 use Illuminate\Http\JsonResponse;
-use App\Models\AssessmentQuestion;
-use App\Models\AssessmentOption;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
 
 class AssessmentSessionController extends Controller
 {
@@ -48,13 +45,16 @@ class AssessmentSessionController extends Controller
     }
 
     /**
-     * Create a session for the authenticated learner.
+     * Create a new session for the authenticated learner.
      */
-    public function store(AssessmentSessionRequest $request): JsonResponse
+    public function store(): JsonResponse
     {
         $session = $this->currentLearner()
             ->assessmentSessions()
-            ->create($request->validated());
+            ->create([
+                'status' => 'in_progress',
+                'started_at' => now(),
+            ]);
 
         return response()->json([
             'status' => 'success',
@@ -85,46 +85,7 @@ class AssessmentSessionController extends Controller
     }
 
     /**
-     * Update a session owned by the authenticated learner.
-     */
-    public function update(
-        AssessmentSessionRequest $request,
-        AssessmentSession $assessmentSession
-    ): JsonResponse {
-        abort_unless(
-            $assessmentSession->learner_id === $this->currentLearner()->id,
-            403
-        );
-
-        $assessmentSession->update($request->validated());
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Assessment session updated successfully.',
-            'data' => $assessmentSession->fresh(),
-        ]);
-    }
-
-    /**
-     * Delete a session owned by the authenticated learner.
-     */
-    public function destroy(AssessmentSession $assessmentSession): JsonResponse
-    {
-        abort_unless(
-            $assessmentSession->learner_id === $this->currentLearner()->id,
-            403
-        );
-
-        $assessmentSession->delete();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Assessment session deleted successfully.',
-        ]);
-    }
-
-        /**
-     * Submit all answers and complete the assessment session.
+     * Submit answers and complete the assessment session.
      */
     public function submit(
         Request $request,
@@ -132,21 +93,14 @@ class AssessmentSessionController extends Controller
     ): JsonResponse {
         $learner = $this->currentLearner();
 
-        // Verify that the session belongs to the authenticated learner.
+        // Verify session ownership.
         abort_unless(
             $assessmentSession->learner_id === $learner->id,
             403,
             'You are not authorized to submit this assessment.'
         );
 
-        // Prevent submitting an already completed or cancelled session.
-        abort_unless(
-            $assessmentSession->status === 'in_progress',
-            409,
-            'This assessment session is not available for submission.'
-        );
-
-        // Validate the submitted answers.
+        // Validate submitted answers.
         $validated = $request->validate([
             'responses' => ['required', 'array', 'min:1'],
             'responses.*.assessment_question_id' => [
@@ -166,9 +120,22 @@ class AssessmentSessionController extends Controller
             $validated,
             $assessmentSession
         ) {
+            // Lock the session to prevent concurrent submissions.
+            $session = AssessmentSession::query()
+                ->whereKey($assessmentSession->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Check the latest session status inside the transaction.
+            abort_unless(
+                $session->status === 'in_progress',
+                409,
+                'This assessment session is not available for submission.'
+            );
+
             $responses = collect($validated['responses']);
 
-            // Get all required and active questions.
+            // Get all active and required questions.
             $requiredQuestionIds = AssessmentQuestion::query()
                 ->where('is_active', true)
                 ->where('is_required', true)
@@ -196,12 +163,11 @@ class AssessmentSessionController extends Controller
                     ->where('is_active', true)
                     ->findOrFail($response['assessment_question_id']);
 
-                // Verify that the selected option belongs to this question.
-                $option = AssessmentOption::query()
-                    ->where('assessment_question_id', $question->id)
+                // Ensure the selected option belongs to the question.
+                $option = $question->options()
                     ->findOrFail($response['assessment_option_id']);
 
-                $assessmentSession->responses()->updateOrCreate(
+                $session->responses()->updateOrCreate(
                     [
                         'assessment_question_id' => $question->id,
                     ],
@@ -213,8 +179,8 @@ class AssessmentSessionController extends Controller
                 );
             }
 
-            // Mark the session as completed only after all answers are saved.
-            $assessmentSession->update([
+            // Complete the session after successful answer validation.
+            $session->update([
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
@@ -222,7 +188,7 @@ class AssessmentSessionController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Assessment submitted successfully.',
-                'data' => $assessmentSession->fresh()->load('responses'),
+                'data' => $session->fresh()->load('responses'),
             ]);
         });
     }

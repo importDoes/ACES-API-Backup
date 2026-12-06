@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class RouteEvaluation extends Model
 {
@@ -61,5 +62,21 @@ class RouteEvaluation extends Model
             RouteRecommendation::class,
             'route_evaluation_id'
         )->orderBy('rank');
+    }
+
+    public function learnerRoadmap(): HasOne
+    {
+        return $this->hasOne(
+            LearnerRoadmap::class,
+            'route_evaluation_id'
+        );
+    }
+
+    public function aiContent()
+    {
+        return $this->hasOne(
+            RouteEvaluationAIContent::class,
+            'route_evaluation_id'
+        );
     }
 }

@@ -13,15 +13,8 @@ import Register from "../pages/auth/Register";
 
 // Student pages
 import Assessment from "../pages/student/assessment/Assessment";
-
-// Criss Student Pages
-import LandingPage from "../pages/student/LandingPage";
-import ProcessingPage from "../pages/student/ProcessingPage";
 import PersonalizedRoadmapPage from "../pages/student/PersonalizedRoadmapPage";
-
-// Criss Admin Pages
-import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
-import AdminRegistrationPage from "../pages/admin/AdminRegistrationPage";
+import LandingPage from "../pages/student/LandingPage";
 
 function Routes() {
     return (
@@ -35,22 +28,30 @@ function Routes() {
                 {/* Student routes */}
                 <Route
                     path="/assessment"
-                    element={<Assessment />}
+                    element={<Assessment />}p
                 />
-{/* Additional Student Pages */}
-<Route path="/student" element={<LandingPage />} />
-<Route path="/processing" element={<ProcessingPage />} />
-<Route path="/roadmap" element={<PersonalizedRoadmapPage />} />
 
-{/* Admin pages */}
-<Route path="/admin" element={<AdminDashboardPage />} />
-<Route path="/admin/register" element={<AdminRegistrationPage />} />
+                <Route
+                    path="/roadmap"
+                    element={<PersonalizedRoadmapPage />}
+                />
 
                 {/* Unknown routes */}
                 <Route
                     path="*"
                     element={<Navigate to="/" replace />}
                 />
+
+                <Route path="/" element={<Home />} />
+                {/* <Route path="/" element={<Home />} /> */}
+                    {/* <Route path="/login" element={<Login />} /> */}
+                    {/* <Route path="/register" element={<Register />} /> */}
+
+                    {/* Student Pages */}
+                    <Route path="/landing" element={<LandingPage />} />
+                    {/* <Route path="/assessment" element={<Assessment />} /> */}
+                    {/* <Route path="/roadmap" element={<PersonalizedRoadmapPage />} /> */}
+
             </RouterRoutes>
         </BrowserRouter>
     );

@@ -2,20 +2,25 @@
 
 namespace App\Providers;
 
+use App\Services\AI\AIProviderInterface;
+use App\Services\AI\Providers\OpenAIProvider;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Register application services.
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            AIProviderInterface::class,
+            OpenAIProvider::class
+        );
     }
 
     /**
-     * Bootstrap any application services.
+     * Bootstrap application services.
      */
     public function boot(): void
     {

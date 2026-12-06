@@ -12,13 +12,20 @@ use Illuminate\Http\Request;
 
 class AcademicRecordController extends Controller
 {
+    /**
+     * Display academic records.
+     * Staff can view all records; students can only view their own.
+     */
     public function index(Request $request): JsonResponse
     {
         $user = ApiAccess::user($request);
+
         $query = AcademicRecord::with('learner.user.userDetails');
 
         if (!ApiAccess::isStaff($user)) {
-            $query->whereHas('learner', fn ($q) => $q->where('users_id', $user?->id));
+            $query->whereHas('learner', function ($q) use ($user) {
+                $q->where('users_id', $user?->id);
+            });
         }
 
         return response()->json([
@@ -28,6 +35,10 @@ class AcademicRecordController extends Controller
         ]);
     }
 
+    /**
+     * Create an academic record.
+     * Students can only create records under their own learner account.
+     */
     public function store(AcademicRecordRequest $request): JsonResponse
     {
         $user = ApiAccess::user($request);
@@ -35,6 +46,7 @@ class AcademicRecordController extends Controller
 
         if (!ApiAccess::isStaff($user)) {
             $learner = Learner::find($validated['learner_id'] ?? null);
+
             if (!$learner || $learner->users_id !== $user?->id) {
                 return ApiAccess::forbidden();
             }
@@ -49,10 +61,19 @@ class AcademicRecordController extends Controller
         ], 201);
     }
 
-    public function show(Request $request, AcademicRecord $academicRecord): JsonResponse
-    {
+    /**
+     * Display a specific academic record.
+     */
+    public function show(
+        Request $request,
+        AcademicRecord $academicRecord
+    ): JsonResponse {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $academicRecord->learner?->users_id !== $user?->id) {
+
+        if (
+            !ApiAccess::isStaff($user) &&
+            $academicRecord->learner?->users_id !== $user?->id
+        ) {
             return ApiAccess::forbidden();
         }
 
@@ -63,18 +84,27 @@ class AcademicRecordController extends Controller
         ]);
     }
 
+    /**
+     * Update an academic record.
+     */
     public function update(
         AcademicRecordRequest $request,
         AcademicRecord $academicRecord
     ): JsonResponse {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $academicRecord->learner?->users_id !== $user?->id) {
+
+        if (
+            !ApiAccess::isStaff($user) &&
+            $academicRecord->learner?->users_id !== $user?->id
+        ) {
             return ApiAccess::forbidden();
         }
 
         $validated = $request->validated();
+
         if (!ApiAccess::isStaff($user) && isset($validated['learner_id'])) {
             $learner = Learner::find($validated['learner_id']);
+
             if (!$learner || $learner->users_id !== $user?->id) {
                 return ApiAccess::forbidden();
             }
@@ -89,10 +119,19 @@ class AcademicRecordController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, AcademicRecord $academicRecord): JsonResponse
-    {
+    /**
+     * Delete an academic record.
+     */
+    public function destroy(
+        Request $request,
+        AcademicRecord $academicRecord
+    ): JsonResponse {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $academicRecord->learner?->users_id !== $user?->id) {
+
+        if (
+            !ApiAccess::isStaff($user) &&
+            $academicRecord->learner?->users_id !== $user?->id
+        ) {
             return ApiAccess::forbidden();
         }
 
