@@ -343,51 +343,18 @@ function Assessment() {
 
             <section className="assessment-content">
               <article className="assessment-question-card">
-                <span className="assessment-eyebrow">
-                  {question.route_name?.toUpperCase()} ·{" "}
-                  {dimensionLabels[question.dimension_code] ??
-                    "CAREER ASSESSMENT"}
-                </span>
+                <div className="assessment-question-header">
+                  <div>
+                    <span className="assessment-eyebrow">
+                      {question.route_name?.toUpperCase()} ·{" "}
+                      {dimensionLabels[question.dimension_code] ??
+                        "CAREER ASSESSMENT"}
+                    </span>
 
-                <h2 className="assessment-question">
-                  {question.question_text}
-                </h2>
-
-                <p className="assessment-instruction">
-                  Choose the response that best describes you.
-                </p>
-
-                <div className="assessment-options">
-                  {question.options?.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`assessment-option ${
-                        selectedAnswer === option.id ? "selected" : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`question-${question.id}`}
-                        value={option.id}
-                        checked={selectedAnswer === option.id}
-                        onChange={() => handleAnswer(option.id)}
-                      />
-
-                      <span className="custom-radio" />
-                      <span>{option.option_label}</span>
-                    </label>
-                  ))}
-                </div>
-
-                <div className="assessment-navigation">
-                  <button
-                    type="button"
-                    className="previous-question-button"
-                    onClick={handlePrevious}
-                    disabled={currentQuestion === 0}
-                  >
-                    Previous question
-                  </button>
+                    <h2 className="assessment-question">
+                      {question.question_text}
+                    </h2>
+                  </div>
 
                   <button
                     type="button"
@@ -398,6 +365,93 @@ function Assessment() {
                     {currentQuestion === questions.length - 1
                       ? "Finish"
                       : "Next question"}
+                  </button>
+                </div>
+
+                <p className="assessment-instruction">
+                  Choose the response that best describes you.
+                </p>
+
+                <div className="assessment-options">
+                  {question.options?.map((option, optIdx) => {
+                    const labelLower = (option.option_label || "").toLowerCase();
+                    const renderChoiceIcon = () => {
+                      if (labelLower.includes("strongly agree") || optIdx === 0) {
+                        return (
+                          <span className="choice-icon choice-icon-sa" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path d="M6 2L10.5 9.5H1.5L6 2Z" fill="#19251F" />
+                            </svg>
+                          </span>
+                        );
+                      }
+                      if (labelLower.includes("agree") && !labelLower.includes("disagree")) {
+                        return (
+                          <span className="choice-icon choice-icon-a" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path d="M6 1.5L10.5 6L6 10.5L1.5 6L6 1.5Z" fill="#FFFFFF" />
+                            </svg>
+                          </span>
+                        );
+                      }
+                      if (labelLower.includes("strongly disagree") || optIdx === 3) {
+                        return (
+                          <span className="choice-icon choice-icon-sd" aria-hidden="true">
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                              <rect x="2" y="2" width="6" height="6" fill="#F1D65C" />
+                            </svg>
+                          </span>
+                        );
+                      }
+                      if (labelLower.includes("disagree") || optIdx === 2) {
+                        return (
+                          <span className="choice-icon choice-icon-d" aria-hidden="true">
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                              <circle cx="5" cy="5" r="2.5" fill="#19251F" />
+                            </svg>
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="choice-icon choice-icon-n" aria-hidden="true">
+                          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                            <circle cx="5" cy="5" r="2.5" fill="#19251F" />
+                          </svg>
+                        </span>
+                      );
+                    };
+
+                    return (
+                      <label
+                        key={option.id}
+                        className={`assessment-option ${
+                          selectedAnswer === option.id ? "selected" : ""
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`question-${question.id}`}
+                          value={option.id}
+                          checked={selectedAnswer === option.id}
+                          onChange={() => handleAnswer(option.id)}
+                        />
+
+                        {renderChoiceIcon()}
+                        <span className="assessment-option-label">{option.option_label}</span>
+                        <span className="custom-radio" />
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div className="assessment-navigation">
+                  <button
+                    type="button"
+                    className="previous-question-button"
+                    onClick={handlePrevious}
+                    disabled={currentQuestion === 0}
+                  >
+                    Previous question
                   </button>
                 </div>
               </article>
