@@ -409,7 +409,7 @@ class RouteAssessmentController extends Controller
     public function result(int $session)
     {
         $assessment = RouteAssessmentSession::with([
-            'evaluation.dimensionScores',
+            'evaluation.dimensionScores.recommendationRoute',
             'evaluation.recommendations.recommendationRoute',
             'evaluation.recommendedRoute',
             'evaluation.learnerRoadmap.steps',
