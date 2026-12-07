@@ -17,6 +17,7 @@ import LandingPage from "../pages/student/LandingPage";
 
 // Admin pages
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
+import AdminRegistrationPage from "../pages/admin/AdminRegistrationPage";
 
 function Routes() {
     return (
@@ -34,6 +35,7 @@ function Routes() {
 
                 {/* Admin routes */}
                 <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/register" element={<AdminRegistrationPage />} />
 
                 {/* Unknown routes */}
                 <Route path="*" element={<Navigate to="/" replace />} />
