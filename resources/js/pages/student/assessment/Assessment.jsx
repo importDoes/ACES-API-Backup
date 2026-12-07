@@ -627,7 +627,7 @@ function Assessment() {
                 <div className="results-ai-heading">
                   <div>
                     <span className="assessment-eyebrow">PERSONALIZED CAREER GUIDANCE</span>
-                    <h3>AI-generated explanation</h3>
+                    {/* <h3>AI-generated explanation</h3> */}
                   </div>
                   <span className={"results-ai-status " + (aiReady ? "is-ready" : "is-unavailable")}>
                     {aiReady ? "Explanation ready" : "Not available"}
