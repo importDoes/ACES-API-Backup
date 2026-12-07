@@ -1,4 +1,3 @@
-
 import {
     BrowserRouter,
     Routes as RouterRoutes,
@@ -16,6 +15,9 @@ import Assessment from "../pages/student/assessment/Assessment";
 import PersonalizedRoadmapPage from "../pages/student/PersonalizedRoadmapPage";
 import LandingPage from "../pages/student/LandingPage";
 
+// Admin pages
+import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
+
 function Routes() {
     return (
         <BrowserRouter>
@@ -26,32 +28,15 @@ function Routes() {
                 <Route path="/register" element={<Register />} />
 
                 {/* Student routes */}
-                <Route
-                    path="/assessment"
-                    element={<Assessment />}p
-                />
+                <Route path="/student" element={<LandingPage />} />
+                <Route path="/assessment" element={<Assessment />} />
+                <Route path="/roadmap" element={<PersonalizedRoadmapPage />} />
 
-                <Route
-                    path="/roadmap"
-                    element={<PersonalizedRoadmapPage />}
-                />
+                {/* Admin routes */}
+                <Route path="/admin" element={<AdminDashboardPage />} />
 
                 {/* Unknown routes */}
-                <Route
-                    path="*"
-                    element={<Navigate to="/" replace />}
-                />
-
-                <Route path="/" element={<Home />} />
-                {/* <Route path="/" element={<Home />} /> */}
-                    {/* <Route path="/login" element={<Login />} /> */}
-                    {/* <Route path="/register" element={<Register />} /> */}
-
-                    {/* Student Pages */}
-                    <Route path="/landing" element={<LandingPage />} />
-                    {/* <Route path="/assessment" element={<Assessment />} /> */}
-                    {/* <Route path="/roadmap" element={<PersonalizedRoadmapPage />} /> */}
-
+                <Route path="*" element={<Navigate to="/" replace />} />
             </RouterRoutes>
         </BrowserRouter>
     );

@@ -41,7 +41,7 @@ class AuthController extends Controller
             'status' => 'success',
             'message' => 'Student information retrieved successfully.',
             'data' => $this->guard()->user()->load([
-                'userDetails',
+                'userDetails.role',
             ]),
         ]);
     }
