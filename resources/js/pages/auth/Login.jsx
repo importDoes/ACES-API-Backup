@@ -47,8 +47,26 @@ function Login() {
       // Store JWT for authenticated API requests.
       localStorage.setItem("aces_access_token", token);
 
-      // Redirect after successful authentication.
-      navigate("/landing", { replace: true });
+      // Fetch authenticated user role and redirect accordingly.
+      const meRes = await api.get("/auth/me");
+      const roleSlug = meRes.data?.data?.user_details?.role?.slug;
+      const staffRoles = [
+        "superadmin",
+        "admin",
+        "guidance",
+        "als_coordinator",
+        "teacher",
+        "principal",
+      ];
+
+      if (staffRoles.includes(roleSlug)) {
+        navigate("/admin", { replace: true });
+      } else if (roleSlug === "student") {
+        navigate("/student", { replace: true });
+      } else {
+        localStorage.removeItem("aces_access_token");
+        setError("Your account role could not be verified. Please contact the administrator.");
+      }
 
     } catch (err) {
       const validationErrors = err.response?.data?.errors;
