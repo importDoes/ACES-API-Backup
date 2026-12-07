@@ -344,8 +344,10 @@ class RouteAssessmentController extends Controller
                                 'route_evaluation_id' => $result->id,
                             ],
                             [
-                                'provider' => 'openai',
-                                'model' => config('services.openai.model'),
+                                'provider' => config('services.ai_provider', 'openai'),
+                                'model' => config(
+                                    'services.' . config('services.ai_provider', 'openai') . '.model'
+                                ),
                                 'generation_status' => 'failed',
                                 'explanation' => null,
                                 'roadmap_suggestions' => null,

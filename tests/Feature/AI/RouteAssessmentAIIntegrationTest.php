@@ -207,10 +207,11 @@ class RouteAssessmentAIIntegrationTest extends TestCase
         parent::setUp();
 
         config([
-            'services.openai.key' => 'test-api-key',
-            'services.openai.model' => 'gpt-6.2-astra',
-            'services.openai.base_url' => 'https://api.openai.com/v1',
-            'services.openai.timeout' => 30,
+            'services.ai_provider' => 'groq',
+            'services.groq.key' => 'test-groq-api-key',
+            'services.groq.model' => 'openai/gpt-oss-20b',
+            'services.groq.base_url' => 'https://api.groq.com/openai/v1',
+            'services.groq.timeout' => 30,
         ]);
     }
 
@@ -219,22 +220,18 @@ class RouteAssessmentAIIntegrationTest extends TestCase
 
         Http::fake([
             '*' => Http::response([
-                'status' => 'completed',
-                'output' => [
+                'choices' => [
                     [
-                        'type' => 'message',
-                        'content' => [
-                            [
-                                'type' => 'output_text',
-                                'text' => json_encode([
-                                    'explanation' => 'Your assessment indicates a stronger alignment with technical-vocational training.',
-                                    'roadmap_suggestions' => [
-                                        'Explore relevant TESDA qualifications.',
-                                        'Compare training requirements.',
-                                        'Prepare your enrollment documents.',
-                                    ],
-                                ]),
-                            ],
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => json_encode([
+                                'explanation' => 'Your assessment indicates a stronger alignment with technical-vocational training.',
+                                'roadmap_suggestions' => [
+                                    'Explore relevant TESDA qualifications.',
+                                    'Compare training requirements.',
+                                    'Prepare your enrollment documents.',
+                                ],
+                            ]),
                         ],
                     ],
                 ],
@@ -259,8 +256,8 @@ class RouteAssessmentAIIntegrationTest extends TestCase
 
         $this->assertDatabaseHas('route_evaluation_ai_contents', [
             'route_evaluation_id' => $evaluation->id,
-            'provider' => 'openai',
-            'model' => 'gpt-6.2-astra',
+            'provider' => 'groq',
+            'model' => 'openai/gpt-oss-20b',
             'generation_status' => 'completed',
             'explanation' => 'Your assessment indicates a stronger alignment with technical-vocational training.',
         ]);
@@ -305,8 +302,13 @@ class RouteAssessmentAIIntegrationTest extends TestCase
         );
 
         Http::assertSent(function (Request $request) {
-            return str_contains($request->url(), '/responses')
-                && $request->hasHeader('Authorization', 'Bearer test-api-key');
+            return str_contains($request->url(), '/chat/completions')
+                && $request->hasHeader(
+                    'Authorization',
+                    'Bearer test-groq-api-key'
+                )
+                && $request->hasHeader('Content-Type', 'application/json')
+                && $request['model'] === 'openai/gpt-oss-20b';
         });
     }
 
@@ -315,7 +317,7 @@ class RouteAssessmentAIIntegrationTest extends TestCase
         Http::fake([
             '*' => Http::response([
                 'error' => [
-                    'message' => 'Simulated OpenAI failure.',
+                    'message' => 'Simulated Groq failure.',
                 ],
             ], 500),
         ]);
@@ -349,7 +351,7 @@ class RouteAssessmentAIIntegrationTest extends TestCase
 
         $this->assertDatabaseHas('route_evaluation_ai_contents', [
             'route_evaluation_id' => $evaluation->id,
-            'provider' => 'openai',
+            'provider' => 'groq',
             'generation_status' => 'failed',
         ]);
 
