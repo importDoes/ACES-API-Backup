@@ -1,0 +1,757 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Eye, EyeOff, Calendar, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
+import AdminLayout from '../../components/AdminLayout';
+import api from '../../services/api';
+
+const MONTHS = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const YEARS = Array.from({ length: 80 }, (_, i) => 2026 - i);
+
+function parseMMDDYYYY(str) {
+    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((str || '').trim());
+    if (!match) return null;
+    const month = Number(match[1]) - 1;
+    const day = Number(match[2]);
+    const year = Number(match[3]);
+    const date = new Date(year, month, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {
+        return null;
+    }
+    return date;
+}
+
+function formatMMDDYYYY(date) {
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    const yyyy = date.getFullYear();
+    return `${mm}/${dd}/${yyyy}`;
+}
+
+function BirthdatePicker({ value, onChange }) {
+    const [open, setOpen] = useState(false);
+    const wrapperRef = useRef(null);
+    const parsed = parseMMDDYYYY(value) || new Date(2007, 3, 18);
+    const [viewYear, setViewYear] = useState(parsed.getFullYear());
+    const [viewMonth, setViewMonth] = useState(parsed.getMonth());
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const openPicker = () => {
+        const current = parseMMDDYYYY(value);
+        if (current) {
+            setViewYear(current.getFullYear());
+            setViewMonth(current.getMonth());
+        }
+        setOpen(true);
+    };
+
+    const prevMonth = () => {
+        if (viewMonth === 0) {
+            setViewMonth(11);
+            setViewYear((y) => y - 1);
+        } else {
+            setViewMonth((m) => m - 1);
+        }
+    };
+
+    const nextMonth = () => {
+        if (viewMonth === 11) {
+            setViewMonth(0);
+            setViewYear((y) => y + 1);
+        } else {
+            setViewMonth((m) => m + 1);
+        }
+    };
+
+    const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    const cells = [];
+    for (let i = firstDayOfMonth - 1; i >= 0; i--) {
+        cells.push({ day: daysInPrevMonth - i, outside: true });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+        cells.push({ day: d, outside: false });
+    }
+    const trailing = (7 - (cells.length % 7)) % 7;
+    for (let d = 1; d <= trailing; d++) {
+        cells.push({ day: d, outside: true });
+    }
+
+    const selectedDate = parseMMDDYYYY(value);
+
+    return (
+        <div ref={wrapperRef} className="relative">
+            <label
+                htmlFor="student-birthdate"
+                className="mb-1.5 block text-[11px] font-medium text-[#4B5563]"
+            >
+                Birthdate
+            </label>
+            <div className="flex items-center rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 focus-within:border-[#176444]">
+                <input
+                    id="student-birthdate"
+                    type="text"
+                    value={value}
+                    onClick={openPicker}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder="MM/DD/YYYY"
+                    className="w-full bg-transparent text-xs font-medium text-[#1A1A1A] focus:outline-none"
+                />
+                <button
+                    type="button"
+                    onClick={() => (open ? setOpen(false) : openPicker())}
+                    aria-label="Open birthdate calendar"
+                    className="ml-2 text-[#6B7280] hover:text-[#176444] cursor-pointer"
+                >
+                    <Calendar className="h-4 w-4" />
+                </button>
+            </div>
+
+            {open && (
+                <div className="absolute left-0 top-full z-30 mt-2 w-64 rounded-xl border border-[#DCE0D5] bg-white p-3 shadow-lg">
+                    {/* Month / Year Header */}
+                    <div className="mb-3 flex items-center justify-between gap-1.5">
+                        <button
+                            type="button"
+                            onClick={prevMonth}
+                            aria-label="Previous month"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4EF] cursor-pointer"
+                        >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                            <select
+                                value={viewMonth}
+                                onChange={(e) => setViewMonth(Number(e.target.value))}
+                                className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-1 text-xs font-semibold text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                            >
+                                {MONTHS.map((m, idx) => (
+                                    <option key={m} value={idx}>
+                                        {m}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                value={viewYear}
+                                onChange={(e) => setViewYear(Number(e.target.value))}
+                                className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-1 text-xs font-semibold text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                            >
+                                {YEARS.map((y) => (
+                                    <option key={y} value={y}>
+                                        {y}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={nextMonth}
+                            aria-label="Next month"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4EF] cursor-pointer"
+                        >
+                            <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+
+                    {/* Weekday Headers */}
+                    <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-semibold text-[#6B7280]">
+                        {WEEKDAYS.map((d) => (
+                            <span key={d} className="py-1">
+                                {d}
+                            </span>
+                        ))}
+                    </div>
+
+                    {/* Day Grid */}
+                    <div className="grid grid-cols-7 gap-0.5 text-center text-xs">
+                        {cells.map((cell, idx) => {
+                            const isSelected =
+                                !cell.outside &&
+                                selectedDate &&
+                                selectedDate.getFullYear() === viewYear &&
+                                selectedDate.getMonth() === viewMonth &&
+                                selectedDate.getDate() === cell.day;
+
+                            return (
+                                <button
+                                    key={idx}
+                                    type="button"
+                                    disabled={cell.outside}
+                                    onClick={() => {
+                                        if (!cell.outside) {
+                                            onChange(
+                                                formatMMDDYYYY(
+                                                    new Date(viewYear, viewMonth, cell.day)
+                                                )
+                                            );
+                                            setOpen(false);
+                                        }
+                                    }}
+                                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs transition-colors ${
+                                        cell.outside
+                                            ? 'text-[#D1D5DB] cursor-default'
+                                            : isSelected
+                                            ? 'bg-[#176444] font-bold text-white cursor-pointer'
+                                            : 'text-[#1A1A1A] hover:bg-[#F3F4EF] cursor-pointer'
+                                    }`}
+                                >
+                                    {cell.day}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default function AdminRegistrationPage() {
+    const [form, setForm] = useState({
+        firstName: 'Juan',
+        middleName: 'Santos',
+        lastName: 'Dela Cruz',
+        extension: '',
+        lrn: '',
+        email: '',
+        gender: 'Male',
+        birthdate: '04/18/2007',
+        age: '18',
+        contactNumber: '',
+        parentGuardianName: '',
+        guardianContactNumber: '',
+        street: '',
+        barangay: '',
+        municipality: '',
+        province: '',
+        zipCode: '',
+        schoolLevel: 'JHS',
+        password: 'Aces2026!Student',
+    });
+    const [created, setCreated] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState(null);
+    const [showPassword, setShowPassword] = useState(false);
+
+    const fullName = [form.firstName, form.lastName, form.extension]
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(' ');
+
+    const handleChange = (field) => (e) => {
+        setCreated(false);
+        setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError(null);
+        try {
+            await api.post('/register', {
+                lrn: form.lrn,
+                password: form.password,
+                password_confirmation: form.password,
+                name: fullName || form.lrn,
+                email: form.email || null,
+                age: Number(form.age) || 0,
+                gender: form.gender,
+                birthdate: form.birthdate,
+                contact_number: form.contactNumber,
+                parent_guardian_name: form.parentGuardianName,
+                guardian_contact_number: form.guardianContactNumber,
+                address: {
+                    street: form.street,
+                    barangay: form.barangay,
+                    municipality: form.municipality,
+                    province: form.province,
+                    zip_code: form.zipCode,
+                },
+            });
+            setCreated(true);
+            setForm((prev) => ({
+                ...prev,
+                firstName: '',
+                middleName: '',
+                lastName: '',
+                extension: '',
+                lrn: '',
+                email: '',
+                contactNumber: '',
+                parentGuardianName: '',
+                guardianContactNumber: '',
+                street: '',
+                barangay: '',
+                municipality: '',
+                province: '',
+                zipCode: '',
+            }));
+        } catch (err) {
+            const errors = err.response?.data?.errors;
+            const firstError = errors ? Object.values(errors).flat()[0] : null;
+            setError(firstError || err.response?.data?.message || 'Failed to register student.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const steps = [
+        { num: '01', title: 'Enter student details', status: 'Completed', state: 'done' },
+        { num: '02', title: 'Check valid credentials', status: 'Verified', state: 'done' },
+        { num: '03', title: 'Check school enrollment', status: 'Student confirmed', state: 'done' },
+        {
+            num: '04',
+            title: 'Create new user account',
+            status: created ? 'Completed' : 'Current step',
+            state: created ? 'done' : 'current',
+        },
+        {
+            num: '05',
+            title: 'Save student record',
+            status: created ? 'Record saved' : 'After account creation',
+            state: created ? 'done' : 'pending',
+        },
+    ];
+
+    return (
+        <AdminLayout showFooter>
+            {/* Header */}
+            <div className="mb-6">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-[#176444]">
+                    ADMIN &nbsp;/&nbsp; REGISTRATION
+                </p>
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+                    Register a student
+                </h1>
+                <p className="mt-1 text-xs text-[#6B7280]">
+                    Review the school record, create an account, then save the student.
+                </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+                {/* Left Column: Form Cards */}
+                <div className="space-y-5 lg:col-span-8">
+                    {/* Card 01 */}
+                    <div className="rounded-2xl border border-[#E2E4DC] bg-white p-6">
+                        <div className="mb-5 flex items-center gap-2.5">
+                            <span className="text-xs font-bold text-[#6B7280]">01</span>
+                            <h2 className="text-sm font-bold text-[#1A1A1A]">
+                                Enter student details
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    First Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.firstName}
+                                    onChange={handleChange('firstName')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Middle Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.middleName}
+                                    onChange={handleChange('middleName')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Last Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.lastName}
+                                    onChange={handleChange('lastName')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Extension
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.extension}
+                                    onChange={handleChange('extension')}
+                                    placeholder="Jr., III (optional)"
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs text-[#1A1A1A] placeholder:text-[#9CA3AF] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Student name
+                                </label>
+                                <input
+                                    type="text"
+                                    readOnly
+                                    value={fullName}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-[#FAFBF8] px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    LRN
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.lrn}
+                                    onChange={handleChange('lrn')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Email (optional)
+                                </label>
+                                <input
+                                    type="email"
+                                    value={form.email}
+                                    onChange={handleChange('email')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 items-end">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Gender
+                                </label>
+                                <select
+                                    value={form.gender}
+                                    onChange={handleChange('gender')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                >
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Prefer not to say</option>
+                                </select>
+                            </div>
+
+                            <BirthdatePicker
+                                value={form.birthdate}
+                                onChange={(val) => {
+                                    setCreated(false);
+                                    setForm((prev) => ({ ...prev, birthdate: val }));
+                                }}
+                            />
+
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    School level
+                                </label>
+                                <div className="flex items-center gap-5 py-2">
+                                    {['JHS', 'SHS'].map((level) => {
+                                        const selected = form.schoolLevel === level;
+                                        return (
+                                            <label
+                                                key={level}
+                                                className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1A1A1A]"
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name="schoolLevel"
+                                                    value={level}
+                                                    checked={selected}
+                                                    onChange={handleChange('schoolLevel')}
+                                                    className="sr-only"
+                                                />
+                                                <span
+                                                    className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                                        selected
+                                                            ? 'border-[#176444]'
+                                                            : 'border-[#9CA3AF]'
+                                                    }`}
+                                                >
+                                                    {selected && (
+                                                        <span className="h-2 w-2 rounded-full bg-[#176444]" />
+                                                    )}
+                                                </span>
+                                                <span>{level}</span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Age
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={form.age}
+                                    onChange={handleChange('age')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Contact Number
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.contactNumber}
+                                    onChange={handleChange('contactNumber')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Parent / Guardian Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.parentGuardianName}
+                                    onChange={handleChange('parentGuardianName')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Guardian Contact Number
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.guardianContactNumber}
+                                    onChange={handleChange('guardianContactNumber')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Street
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.street}
+                                    onChange={handleChange('street')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Barangay
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.barangay}
+                                    onChange={handleChange('barangay')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Municipality / City
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.municipality}
+                                    onChange={handleChange('municipality')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Province
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.province}
+                                    onChange={handleChange('province')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
+                                    Zip Code
+                                </label>
+                                <input
+                                    type="text"
+                                    value={form.zipCode}
+                                    onChange={handleChange('zipCode')}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 04 */}
+                    <div className="rounded-2xl border border-[#E2E4DC] bg-white p-6">
+                        <div className="mb-5 flex items-center gap-2.5">
+                            <span className="text-xs font-bold text-[#6B7280]">04</span>
+                            <h2 className="text-sm font-bold text-[#1A1A1A]">
+                                Create new student account
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFBF8] px-4 py-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                    SIGN-IN IDENTIFIER(STUDENT LRN)
+                                </p>
+                                <p className="mt-1 font-mono text-xs font-bold text-[#1A1A1A]">
+                                    {form.lrn || '—'}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="student-password"
+                                    className="mb-1.5 block text-[11px] font-medium text-[#4B5563]"
+                                >
+                                    Password Default
+                                </label>
+                                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE0D5] bg-white px-4 py-2.5 focus-within:border-[#176444]">
+                                    <input
+                                        id="student-password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        value={form.password}
+                                        onChange={handleChange('password')}
+                                        placeholder="Enter default password"
+                                        className="w-full bg-transparent font-mono text-xs font-medium text-[#1A1A1A] placeholder:text-[#9CA3AF] focus:outline-none"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        className="shrink-0 text-[#4B5563] hover:text-[#176444] transition-colors cursor-pointer"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="h-4 w-4" />
+                                        ) : (
+                                            <Eye className="h-4 w-4" />
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="mt-5 w-full rounded-full bg-[#176444] py-3 text-xs font-semibold text-white hover:bg-[#135338] transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                            {submitting ? 'Creating user account...' : 'Create user account'}
+                        </button>
+
+                        {error && (
+                            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+                                {error}
+                            </div>
+                        )}
+
+                        {created && (
+                            <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#176444]">
+                                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                <span>
+                                    Account created for <strong>{fullName}</strong> (LRN: {form.lrn}).
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Right Column: Dark Step Tracker */}
+                <div className="rounded-2xl bg-[#18231D] p-6 text-white lg:col-span-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#F1D65C]">
+                        STUDENT REGISTRATION
+                    </p>
+                    <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white">
+                        A clear path to access.
+                    </h2>
+                    <p className="mt-1 text-xs text-[#9CA3AF]">
+                        Verify the student before creating an account.
+                    </p>
+
+                    <div className="mt-6 space-y-2.5">
+                        {steps.map((step) => {
+                            const isCurrent = step.state === 'current';
+                            return (
+                                <div
+                                    key={step.num}
+                                    className={`flex items-start gap-3 rounded-xl px-3.5 py-2.5 transition-colors ${
+                                        isCurrent
+                                            ? 'border border-white/15 bg-white/10'
+                                            : 'border border-transparent'
+                                    }`}
+                                >
+                                    <span
+                                        className={`mt-0.5 text-[11px] font-bold ${
+                                            isCurrent ? 'text-[#F1D65C]' : 'text-[#6B7280]'
+                                        }`}
+                                    >
+                                        {step.num}
+                                    </span>
+                                    <div>
+                                        <p
+                                            className={`text-xs font-semibold ${
+                                                step.state === 'pending'
+                                                    ? 'text-[#9CA3AF]'
+                                                    : 'text-white'
+                                            }`}
+                                        >
+                                            {step.title}
+                                        </p>
+                                        <p
+                                            className={`mt-0.5 text-[11px] ${
+                                                step.state === 'done'
+                                                    ? 'text-[#34D399]'
+                                                    : isCurrent
+                                                    ? 'text-[#F1D65C]'
+                                                    : 'text-[#6B7280]'
+                                            }`}
+                                        >
+                                            {step.status}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </form>
+        </AdminLayout>
+    );
+}

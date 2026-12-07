@@ -1,0 +1,549 @@
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import logo from "../../../assets/logo.png";
+import api from "../../../services/api";
+import "../../../styles/user/assessment/assessment.css";
+
+import {
+  ArrowRight,
+  ArrowLeft,
+  ClipboardCheck,
+  Send,
+} from "lucide-react";
+
+// export default function AssessmentPage() {
+//     return (
+//         <div className="bg-red-500 text-white p-10">
+//             Tailwind Working
+//         </div>
+//     );
+// }
+
+function Assessment() {
+  const navigate = useNavigate();
+
+  const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [pageView, setPageView] = useState("questions");
+  const [editedQuestion, setEditedQuestion] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Assessment session states.
+  const [sessionId, setSessionId] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState("");
+
+  const sessionCreationStarted = useRef(false);
+
+  // Fetch assessment questions from Laravel.
+  const fetchQuestions = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get("/assessment-questions");
+
+      const payload = response.data?.data;
+
+      const fetchedQuestions = Array.isArray(payload)
+        ? payload
+        : payload?.data ?? [];
+
+      setQuestions(fetchedQuestions);
+    } catch (err) {
+      console.error("Failed to fetch assessment questions:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load assessment questions. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Create an assessment session for the authenticated learner.
+  const createAssessmentSession = useCallback(async () => {
+    if (sessionCreationStarted.current) return;
+
+    sessionCreationStarted.current = true;
+
+    try {
+      setSessionLoading(true);
+      setSessionError("");
+
+      const response = await api.post("/assessment-sessions", {
+        status: "in_progress",
+        started_at: new Date().toISOString(),
+      });
+
+      const session = response.data?.data;
+
+      if (!session?.id) {
+        throw new Error("Assessment session ID was not returned.");
+      }
+
+      setSessionId(session.id);
+
+      console.log("Assessment session created:", session.id);
+    } catch (err) {
+      console.error("Failed to create assessment session:", err);
+
+      sessionCreationStarted.current = false;
+
+      setSessionError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to create your assessment session."
+      );
+    } finally {
+      setSessionLoading(false);
+    }
+  }, []);
+
+  // Fetch questions when the component loads.
+  useEffect(() => {
+    fetchQuestions();
+  }, []);
+
+  // Create a session after questions have been loaded.
+  useEffect(() => {
+    if (questions.length > 0 && !sessionId) {
+      createAssessmentSession();
+    }
+  }, [questions.length, sessionId, createAssessmentSession]);
+
+  const question = questions[currentQuestion];
+
+  // Answers are stored using question IDs and option IDs.
+  const selectedAnswer = question
+    ? answers[question.id]
+    : undefined;
+
+  const progress =
+    questions.length > 0
+      ? ((currentQuestion + 1) / questions.length) * 100
+      : 0;
+
+  const answeredCount = Object.keys(answers).length;
+
+  const handleAnswer = (optionId) => {
+    setAnswers((previous) => ({
+      ...previous,
+      [question.id]: optionId,
+    }));
+  };
+
+  const handleNext = () => {
+    if (!selectedAnswer) return;
+
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion((previous) => previous + 1);
+    } else {
+      setEditedQuestion(currentQuestion);
+      setPageView("review");
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestion > 0) {
+      setCurrentQuestion((previous) => previous - 1);
+    }
+  };
+
+  const handleReview = () => {
+    setEditedQuestion(currentQuestion);
+    setPageView("review");
+  };
+
+  const handleEditAnswer = (index) => {
+    setCurrentQuestion(index);
+    setPageView("questions");
+  };
+
+  // Demonstration only. Actual response submission will be implemented next.
+      const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  const handleSubmit = async () => {
+    if (!sessionId || submitting) return;
+
+    try {
+      setSubmitting(true);
+      setSubmitError("");
+
+      const responses = questions.map((question) => ({
+        assessment_question_id: question.id,
+        assessment_option_id: answers[question.id],
+      }));
+
+      const response = await api.post(
+        `/assessment-sessions/${sessionId}/submit`,
+        { responses }
+      );
+
+      console.log("Assessment submitted:", response.data);
+
+      setPageView("submitted");
+    } catch (err) {
+      console.error("Assessment submission failed:", err);
+
+      setSubmitError(
+        err.response?.data?.message ||
+          "Unable to submit your assessment. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="assessment-page">
+      <header className="assessment-header">
+        <div className="assessment-brand">
+          <img src={logo} alt="ACES Logo" />
+          <h1>ALS Career System Evaluator</h1>
+        </div>
+
+        <button
+          type="button"
+          className="assessment-access-button"
+          onClick={() => navigate("/login")}
+        >
+          STUDENT ACCESS
+        </button>
+      </header>
+
+      {/* Loading questions */}
+      {loading && (
+        <section className="assessment-success-card">
+          <h2>Loading assessment...</h2>
+          <p>Please wait while we retrieve your questions.</p>
+        </section>
+      )}
+
+      {/* Question loading error */}
+      {!loading && error && (
+        <section className="assessment-success-card">
+          <h2>Unable to load assessment</h2>
+          <p>{error}</p>
+
+        <button
+          type="button"
+          className="next-question-button"
+          onClick={handleSubmit}
+          disabled={answeredCount !== questions.length}
+        >
+          Submit assessment
+        </button>
+
+        {submitError && (
+          <p className="assessment-error">
+            {submitError}
+          </p>
+        )}
+
+        </section>
+      )}
+
+      {/* No questions available */}
+      {!loading && !error && questions.length === 0 && (
+        <section className="assessment-success-card">
+          <h2>No assessment questions available.</h2>
+          <p>Please contact your administrator.</p>
+        </section>
+      )}
+
+      {/* Creating assessment session */}
+      {!loading && !error && sessionLoading && (
+        <section className="assessment-success-card">
+          <h2>Preparing your assessment...</h2>
+          <p>
+            Please wait while we create your assessment session.
+          </p>
+        </section>
+      )}
+
+      {/* Session creation error */}
+      {!loading && !error && sessionError && (
+        <section className="assessment-success-card">
+          <h2>Unable to start assessment</h2>
+          <p>{sessionError}</p>
+
+          <button
+            type="button"
+            className="next-question-button"
+            onClick={createAssessmentSession}
+          >
+            Try again
+          </button>
+        </section>
+      )}
+
+      {/* Assessment questions */}
+      {!loading &&
+        !error &&
+        !sessionLoading &&
+        !sessionError &&
+        sessionId &&
+        question &&
+        pageView === "questions" && (
+          <>
+            <section className="assessment-progress-card">
+              <div className="progress-heading">
+                <div>
+                  <span className="assessment-eyebrow">
+                    YOUR CAREER ASSESSMENT
+                  </span>
+
+                  <h2>
+                    Question {currentQuestion + 1} of {questions.length}
+                  </h2>
+                </div>
+
+                <p>Your answers stay here as you go.</p>
+              </div>
+
+              <div
+                className="progress-track"
+                role="progressbar"
+                aria-valuenow={currentQuestion + 1}
+                aria-valuemin={1}
+                aria-valuemax={questions.length}
+                aria-label="Assessment progress"
+              >
+                <div
+                  className="progress-fill"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </section>
+
+            <section className="assessment-content">
+              <article className="assessment-question-card">
+                <span className="assessment-eyebrow">
+                  {question.indicator?.dimension?.name ||
+                    question.indicator?.name ||
+                    "CAREER ASSESSMENT"}
+                </span>
+
+                <h2 className="assessment-question">
+                  {question.question_text}
+                </h2>
+
+                <p className="assessment-instruction">
+                  Choose the response that best describes you.
+                </p>
+
+                <div className="assessment-options">
+                  {question.options?.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`assessment-option ${
+                        selectedAnswer === option.id ? "selected" : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`question-${question.id}`}
+                        value={option.id}
+                        checked={selectedAnswer === option.id}
+                        onChange={() => handleAnswer(option.id)}
+                      />
+
+                      <span className="custom-radio" />
+                      <span>{option.option_text}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="assessment-navigation">
+                  <button
+                    type="button"
+                    className="previous-question-button"
+                    onClick={handlePrevious}
+                    disabled={currentQuestion === 0}
+                  >
+                    Previous question
+                  </button>
+
+                  <button
+                    type="button"
+                    className="next-question-button"
+                    onClick={handleNext}
+                    disabled={!selectedAnswer}
+                  >
+                    {currentQuestion === questions.length - 1
+                      ? "Review responses"
+                      : "Next question"}
+                  </button>
+                </div>
+              </article>
+
+              <aside className="assessment-side-column">
+                <section className="assessment-reflection-card">
+                  <span className="reflection-eyebrow">
+                    A LITTLE REFLECTION.
+                  </span>
+
+                  <h2>A clearer direction.</h2>
+
+                  <p>
+                    There are no right or wrong answers. Your interests and
+                    readiness help shape the guidance you receive.
+                  </p>
+
+                  <div className="reflection-divider" />
+
+                  <small>
+                    {answeredCount > 0
+                      ? `You've answered ${answeredCount} of ${questions.length} questions. You can review your responses before submitting.`
+                      : "Take your time. Answer each question based on your own interests and experiences."}
+                  </small>
+                </section>
+
+                <section className="assessment-submit-card">
+                  <span>BEFORE YOU FINISH</span>
+
+                  <h2>Make every answer count.</h2>
+
+                  <p>
+                    Check your responses before submitting your assessment.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleReview}
+                    disabled={answeredCount !== questions.length}
+                  >
+                    Review &amp; submit
+                  </button>
+                </section>
+              </aside>
+            </section>
+          </>
+        )}
+
+      {/* Review responses */}
+      {!loading &&
+        !error &&
+        !sessionLoading &&
+        !sessionError &&
+        sessionId &&
+        pageView === "review" &&
+        questions.length > 0 && (
+          <section className="assessment-review-card">
+            <span className="assessment-eyebrow">
+              YOUR CAREER ASSESSMENT
+            </span>
+
+            <h2>Review your responses.</h2>
+
+            <p className="review-description">
+              Take a moment to check your answers. You can still make changes
+              before submitting.
+            </p>
+
+            <div className="review-list">
+              {questions.map((item, index) => {
+                const selectedOption = item.options?.find(
+                  (option) => option.id === answers[item.id]
+                );
+
+                return (
+                  <article className="review-item" key={item.id}>
+                    <div>
+                      <span className="assessment-eyebrow">
+                        QUESTION {index + 1} ·{" "}
+                        {item.indicator?.dimension?.name ||
+                          item.indicator?.name ||
+                          "CAREER ASSESSMENT"}
+                      </span>
+
+                      <h3>{item.question_text}</h3>
+
+                      <p>
+                        {selectedOption?.option_text || "Not answered"}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleEditAnswer(index)}
+                    >
+                      Edit answer
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="review-actions">
+              <button
+                type="button"
+                className="previous-question-button"
+                onClick={() => {
+                  setCurrentQuestion(editedQuestion);
+                  setPageView("questions");
+                }}
+              >
+                Back to assessment
+              </button>
+
+              <button
+                type="button"
+                className="next-question-button"
+                onClick={handleSubmit}
+                disabled={answeredCount !== questions.length}
+              >
+                Submit assessment
+              </button>
+            </div>
+          </section>
+        )}
+
+      {/* Demonstration success page */}
+      {!loading &&
+        !error &&
+        !sessionLoading &&
+        !sessionError &&
+        sessionId &&
+        pageView === "submitted" && (
+          <section className="assessment-success-card">
+            <div className="success-check">✓</div>
+
+            <span className="assessment-eyebrow">
+              ASSESSMENT COMPLETED
+            </span>
+
+            <h2>Thank you for completing your assessment!</h2>
+
+            <p>
+              Your assessment session has been created successfully.
+              Actual response submission and career recommendations
+              will be connected in the next step.
+            </p>
+
+            <button
+              type="button"
+              className="next-question-button"
+              onClick={() => navigate("/")}
+            >
+              Return to home
+            </button>
+          </section>
+        )}
+
+      <footer className="assessment-footer">
+        <strong>ALS CAREER SYSTEM EVALUATOR</strong>
+        <span>Private responses. Personalized guidance.</span>
+      </footer>
+    </main>
+  );
+}
+
+export default Assessment;
