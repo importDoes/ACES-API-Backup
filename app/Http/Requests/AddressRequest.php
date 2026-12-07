@@ -23,7 +23,7 @@ class AddressRequest extends FormRequest
     public function rules(): array
     {
         $isCreating = $this->isMethod('POST');
-        
+
         return [
             'address_number' => [
                 $isCreating ? 'required' : 'sometimes',

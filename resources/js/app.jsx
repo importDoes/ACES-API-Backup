@@ -14,4 +14,3 @@ if (container) {
         </React.StrictMode>
     );
 }
-
