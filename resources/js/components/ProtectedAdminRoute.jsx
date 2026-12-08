@@ -55,12 +55,8 @@ export default function ProtectedAdminRoute({ children }) {
         );
     }
 
-    if (status === 'unauthenticated') {
+    if (status === 'unauthenticated' || status === 'forbidden') {
         return <Navigate to="/login" replace />;
-    }
-
-    if (status === 'forbidden') {
-        return <Navigate to="/student" replace />;
     }
 
     return children;

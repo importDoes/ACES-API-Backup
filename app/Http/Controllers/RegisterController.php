@@ -75,7 +75,7 @@ class RegisterController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'data' => $user->with('userDetails.address.role'),
+                'data' => $user,
                 'message' => 'User registration successful.',
             ], 201);
 

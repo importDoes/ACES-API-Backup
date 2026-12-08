@@ -123,6 +123,8 @@
 
 .assessment-question {
   max-width: 780px;
+  height: 140px;
+  overflow-y: auto;
   margin: 22px 0 20px;
   font-size: 31px;
   line-height: 1.4;

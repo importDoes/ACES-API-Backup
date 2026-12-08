@@ -244,6 +244,7 @@ export default function AdminRegistrationPage() {
         password: 'Aces2026!Student',
     });
     const [created, setCreated] = useState(false);
+    const [createdAccount, setCreatedAccount] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
@@ -269,7 +270,12 @@ export default function AdminRegistrationPage() {
     };
 
     const handleChange = (field) => (e) => {
-        const value = e.target.value;
+        let value = e.target.value;
+        if (field === 'lrn') {
+            value = value.replace(/\D/g, '').slice(0, 12);
+        } else if (field === 'zipCode') {
+            value = value.replace(/\D/g, '').slice(0, 4);
+        }
         setCreated(false);
         setForm((prev) => ({ ...prev, [field]: value }));
         if (field === 'lrn' || field === 'zipCode') {
@@ -298,7 +304,7 @@ export default function AdminRegistrationPage() {
 
         setSubmitting(true);
         try {
-            await api.post('/register', {
+            const response = await api.post('/register', {
                 lrn: form.lrn,
                 password: form.password,
                 password_confirmation: form.password,
@@ -317,6 +323,11 @@ export default function AdminRegistrationPage() {
                     province: form.province,
                     zip_code: form.zipCode,
                 },
+            });
+            const registeredUser = response.data?.data;
+            setCreatedAccount({
+                name: registeredUser?.user_details?.name || fullName || form.lrn,
+                lrn: registeredUser?.lrn || form.lrn,
             });
             setCreated(true);
             setForm((prev) => ({
@@ -737,11 +748,11 @@ export default function AdminRegistrationPage() {
                             </div>
                         )}
 
-                        {created && (
+                        {created && createdAccount && (
                             <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#176444]">
                                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                                 <span>
-                                    Account created for <strong>{fullName}</strong> (LRN: {form.lrn}).
+                                    Created account for LRN: {createdAccount.lrn}
                                 </span>
                             </div>
                         )}

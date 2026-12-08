@@ -18,6 +18,7 @@ import LandingPage from "../pages/student/LandingPage";
 // Admin pages
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 import AdminRegistrationPage from "../pages/admin/AdminRegistrationPage";
+import AdminStudentsPage from "../pages/admin/AdminStudentsPage";
 import ProtectedAdminRoute from "../components/ProtectedAdminRoute";
 
 function Routes() {
@@ -48,6 +49,14 @@ function Routes() {
                     element={
                         <ProtectedAdminRoute>
                             <AdminRegistrationPage />
+                        </ProtectedAdminRoute>
+                    }
+                />
+                <Route
+                    path="/admin/students"
+                    element={
+                        <ProtectedAdminRoute>
+                            <AdminStudentsPage />
                         </ProtectedAdminRoute>
                     }
                 />

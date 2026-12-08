@@ -3,8 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     LayoutGrid,
     Users,
-    ClipboardList,
-    ChevronDown,
+    ChevronLeft,
     ChevronRight,
     UserPlus,
     LogOut,
@@ -16,95 +15,143 @@ export default function AdminLayout({ children, showFooter = false }) {
     const navigate = useNavigate();
     const isDashboard = location.pathname === '/admin' || location.pathname === '/admin/dashboard';
     const isRegister = location.pathname === '/admin/register';
-    const [assessmentsOpen, setAssessmentsOpen] = useState(isDashboard);
+    const isStudents = location.pathname === '/admin/students';
+    const [collapsed, setCollapsed] = useState(() => {
+        return localStorage.getItem('aces_admin_sidebar_collapsed') === 'true';
+    });
+
+    const toggleCollapsed = () => {
+        setCollapsed((prev) => {
+            const next = !prev;
+            localStorage.setItem('aces_admin_sidebar_collapsed', String(next));
+            return next;
+        });
+    };
+
+    const navItems = [
+        {
+            label: 'Dashboard',
+            to: '/admin',
+            icon: LayoutGrid,
+            active: isDashboard,
+        },
+        {
+            label: 'Register Student',
+            to: '/admin/register',
+            icon: UserPlus,
+            active: isRegister,
+        },
+        {
+            label: 'Students',
+            to: '/admin/students',
+            icon: Users,
+            active: isStudents,
+        },
+    ];
 
     return (
         <div className="flex min-h-screen bg-[#F3F4EF] text-[#1A1A1A]">
-            {/* Dark Forest Sidebar */}
-            <aside className="flex w-56 shrink-0 flex-col justify-between bg-[#18231D] px-3.5 py-4 text-white">
-                <div>
-                    {/* Workspace Pill */}
-                    <div className="mb-5">
-                        <div className="flex w-full items-center justify-center rounded-md bg-[#176444] px-3 py-2 text-[11px] font-semibold uppercase tracking-widest text-white">
-                            ADMIN WORKSPACE
-                        </div>
-                    </div>
-
-                    {/* Navigation */}
-                    <nav className="space-y-1">
-                        <Link
-                            to="/admin"
-                            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors ${
-                                isDashboard
-                                    ? 'bg-[#F8FAFC] text-[#18231D] font-semibold shadow-sm'
-                                    : 'text-[#B7C4BC] hover:bg-white/5 hover:text-white'
-                            }`}
-                        >
-                            <LayoutGrid
-                                className={`h-4 w-4 ${
-                                    isDashboard ? 'text-[#D9A726]' : 'text-[#8FA396]'
+            {/* Collapsible Dark Forest Sidebar Drawer */}
+            <aside
+                className={`sticky top-0 flex h-screen shrink-0 flex-col justify-between bg-[#121613] py-5 text-white transition-all duration-200 ${
+                    collapsed ? 'w-20 px-3' : 'w-60 px-4'
+                }`}
+            >
+                <div className="flex min-h-0 flex-1 flex-col">
+                    {/* Brand + Drawer Toggle */}
+                    <div
+                        className={`mb-6 flex flex-col items-center ${
+                            collapsed ? 'gap-3' : 'gap-2'
+                        }`}
+                    >
+                        <div className="flex w-full items-center justify-between">
+                            <div
+                                className={`flex items-center gap-2 ${
+                                    collapsed ? 'mx-auto' : ''
                                 }`}
-                            />
-                            <span>Dashboard</span>
-                        </Link>
-
-                        {/* Assessments Expandable */}
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => setAssessmentsOpen((prev) => !prev)}
-                                className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-medium text-[#B7C4BC] hover:bg-white/5 hover:text-white transition-colors"
                             >
-                                <span className="flex items-center gap-3">
-                                    <ClipboardList className="h-4 w-4 text-[#8FA396]" />
-                                    <span>Assessments</span>
-                                </span>
-                                {assessmentsOpen ? (
-                                    <ChevronDown className="h-3.5 w-3.5 text-[#8FA396]" />
-                                ) : (
-                                    <ChevronRight className="h-3.5 w-3.5 text-[#8FA396]" />
-                                )}
-                            </button>
-
-                            {assessmentsOpen && (
-                                <div className="mt-1 space-y-1 pl-9 pr-1">
-                                    <Link
-                                        to="/processing"
-                                        className="block rounded-md px-2.5 py-1.5 text-[11px] text-[#A3B3AA] hover:bg-white/5 hover:text-white transition-colors"
-                                    >
-                                        All Submissions
-                                    </Link>
-                                </div>
+                                <AdminBrandBadge />
+                            </div>
+                            {!collapsed && (
+                                <button
+                                    type="button"
+                                    onClick={toggleCollapsed}
+                                    aria-label="Collapse sidebar"
+                                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#9CA3AF] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                </button>
                             )}
                         </div>
 
-                        <Link
-                            to="/admin/register"
-                            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors ${
-                                isRegister
-                                    ? 'bg-[#F8FAFC] text-[#18231D] font-semibold shadow-sm'
-                                    : 'text-[#B7C4BC] hover:bg-white/5 hover:text-white'
-                            }`}
-                        >
-                            <UserPlus
-                                className={`h-4 w-4 ${
-                                    isRegister ? 'text-[#D9A726]' : 'text-[#8FA396]'
-                                }`}
-                            />
-                            <span>Register Student</span>
-                        </Link>
+                        {!collapsed ? (
+                            <p className="w-full text-center text-xs font-semibold tracking-tight text-white">
+                                ALS Career Evaluator System
+                            </p>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={toggleCollapsed}
+                                aria-label="Expand sidebar"
+                                className="flex h-7 w-7 items-center justify-center rounded-full text-[#9CA3AF] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                            >
+                                <ChevronRight className="h-4 w-4" />
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Scrollable Navigation */}
+                    <nav className="flex-1 space-y-2 overflow-y-auto pr-0.5">
+                        {navItems.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.to}
+                                    to={item.to}
+                                    title={collapsed ? item.label : undefined}
+                                    className={`flex items-center transition-colors ${
+                                        collapsed
+                                            ? 'justify-center rounded-2xl p-2'
+                                            : 'gap-3 rounded-full px-3 py-2 text-xs font-medium'
+                                    } ${
+                                        item.active
+                                            ? 'bg-white text-[#18231D] font-semibold shadow-sm'
+                                            : 'text-[#B7C4BC] hover:bg-white/5 hover:text-white'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex shrink-0 items-center justify-center rounded-full ${
+                                            item.active
+                                                ? 'h-8 w-8 bg-[#F1D65C] text-[#18231D]'
+                                                : 'h-7 w-7 text-[#9CA3AF]'
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4" />
+                                    </span>
+                                    {!collapsed && <span>{item.label}</span>}
+                                </Link>
+                            );
+                        })}
                     </nav>
                 </div>
 
-                {/* Bottom Logout */}
-                <button
-                    type="button"
-                    onClick={() => navigate('/')}
-                    className="flex w-full items-center gap-2.5 rounded-lg bg-[#176444] px-3.5 py-2.5 text-xs font-medium text-white hover:bg-[#135338] transition-colors cursor-pointer"
-                >
-                    <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
-                </button>
+                {/* Fixed Bottom Logout */}
+                <div className="pt-4">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            localStorage.removeItem('aces_access_token');
+                            navigate('/login', { replace: true });
+                        }}
+                        title={collapsed ? 'Logout' : undefined}
+                        className={`flex w-full items-center rounded-full bg-[#176444] text-xs font-medium text-white hover:bg-[#135338] transition-colors cursor-pointer ${
+                            collapsed ? 'justify-center p-3' : 'gap-2.5 px-4 py-2.5'
+                        }`}
+                    >
+                        <LogOut className="h-4 w-4 shrink-0" />
+                        {!collapsed && <span>Logout</span>}
+                    </button>
+                </div>
             </aside>
 
             {/* Right Main Area */}
@@ -117,13 +164,6 @@ export default function AdminLayout({ children, showFooter = false }) {
                             ALS Career Evaluator System
                         </span>
                     </div>
-
-                    <Link
-                        to="/"
-                        className="text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A] hover:text-[#176444] transition-colors"
-                    >
-                        SCHOOL / STUDENT PORTAL
-                    </Link>
                 </header>
 
                 {/* Page Content */}

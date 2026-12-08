@@ -28,6 +28,12 @@ function Assessment() {
 
   // Load questions from both SkillUp and CareerPath.
   const fetchQuestions = useCallback(async () => {
+    const token = localStorage.getItem("aces_access_token");
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -49,6 +55,12 @@ function Assessment() {
     } catch (err) {
       console.error("Failed to fetch route assessment questions:", err);
 
+      if (err.response?.status === 401) {
+        localStorage.removeItem("aces_access_token");
+        navigate("/login", { replace: true });
+        return;
+      }
+
       setError(
         err.response?.data?.message ||
           "Unable to load assessment questions. Please try again."
@@ -56,7 +68,7 @@ function Assessment() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [navigate]);
 
   // Create a session for the authenticated learner.
   const createAssessmentSession = useCallback(async () => {

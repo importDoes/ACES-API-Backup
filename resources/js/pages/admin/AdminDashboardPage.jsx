@@ -93,6 +93,7 @@ export default function AdminDashboardPage() {
     const [error, setError] = useState(null);
     const [stats, setStats] = useState({ students: 0, completed: 0, inProgress: 0 });
     const [apiAssessments, setApiAssessments] = useState(null);
+    const [trackDistribution, setTrackDistribution] = useState([]);
 
     useEffect(() => {
         let active = true;
@@ -119,11 +120,30 @@ export default function AdminDashboardPage() {
                 }
                 let completedCount = 0;
                 let inProgressCount = 0;
+                const trackCounts = new Map();
                 for (const s of latestByLearner.values()) {
-                    if (s.evaluation) completedCount++;
-                    else inProgressCount++;
+                    if (s.evaluation) {
+                        completedCount++;
+                        const trackName =
+                            s.evaluation?.recommended_route?.name ||
+                            s.evaluation?.recommendations?.[0]?.recommendation_route?.name;
+                        if (trackName) {
+                            trackCounts.set(trackName, (trackCounts.get(trackName) || 0) + 1);
+                        }
+                    } else {
+                        inProgressCount++;
+                    }
                 }
 
+                const distribution = Array.from(trackCounts.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([label, count], idx) => ({
+                        label,
+                        percent: completedCount > 0 ? Math.round((count / completedCount) * 100) : 0,
+                        color: idx === 0 ? 'bg-[#F1D65C]' : 'bg-[#176444]',
+                    }));
+
+                setTrackDistribution(distribution);
                 setStats({
                     students: studentTotal,
                     completed: completedCount,
@@ -220,10 +240,10 @@ export default function AdminDashboardPage() {
                 </div>
             </div>
 
-            {/* Main 2-Column Section */}
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Recent Assessment Activity Section */}
+            <div className="w-full">
                 {/* Recent Assessment Activity Table */}
-                <div className="rounded-2xl border border-[#E2E4DC] bg-white p-6 lg:col-span-8">
+                <div className="mx-auto w-full rounded-2xl border border-[#E2E4DC] bg-white p-6">
                     <div className="mb-5 flex items-start justify-between gap-4">
                         <div>
                             <h2 className="text-base font-bold text-[#1A1A1A]">
@@ -281,48 +301,6 @@ export default function AdminDashboardPage() {
                                 ))}
                             </tbody>
                         </table>
-                    </div>
-                </div>
-
-                {/* Top Career Matches Dark Card */}
-                <div className="flex flex-col justify-between rounded-2xl bg-[#18231D] p-6 text-white lg:col-span-4">
-                    <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#F1D65C]">
-                            TRACK DISTRIBUTION
-                        </p>
-                        <h2 className="mt-1.5 text-lg font-bold tracking-tight text-white">
-                            Top Career Matches
-                        </h2>
-                        <p className="mt-1 text-xs text-[#9CA3AF]">
-                            Breakdown across 112 completed evaluations.
-                        </p>
-
-                        <div className="mt-6 space-y-5">
-                            {CAREER_MATCHES.map((item) => (
-                                <div key={item.label}>
-                                    <div className="mb-1.5 flex items-center justify-between text-xs">
-                                        <span className="font-medium text-[#E5E7EB]">{item.label}</span>
-                                        <span className="font-semibold text-[#D1D5DB]">{item.percent}%</span>
-                                    </div>
-                                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                                        <div
-                                            className={`h-full rounded-full ${item.color}`}
-                                            style={{ width: `${item.percent}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-4">
-                        <span className="text-xs text-[#9CA3AF]">15 awaiting review</span>
-                        <Link
-                            to="/roadmap"
-                            className="rounded-full bg-[#F1D65C] px-4 py-2 text-xs font-bold text-[#18231D] hover:bg-[#ebd04f] transition-colors"
-                        >
-                            Open Queue
-                        </Link>
                     </div>
                 </div>
             </div>
