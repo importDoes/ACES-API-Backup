@@ -1,9 +1,9 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 // import axios from "axios";
 import api from "../../services/api";
 import logo from "../../assets/logo.png";
+import schoolBuilding from "../../assets/school-building.jpg";
 import "../../styles/auth/login.css";
 // import LandingPage from "../pages/student/LandingPage";
 
@@ -34,8 +34,8 @@ function Login() {
       setLoading(true);
 
       const response = await api.post("/auth/login", {
-          lrn,
-          password,
+        lrn,
+        password,
       });
 
       const token = response.data?.data?.access_token;
@@ -65,9 +65,10 @@ function Login() {
         navigate("/student", { replace: true });
       } else {
         localStorage.removeItem("aces_access_token");
-        setError("Your account role could not be verified. Please contact the administrator.");
+        setError(
+          "Your account role could not be verified. Please contact the administrator."
+        );
       }
-
     } catch (err) {
       const validationErrors = err.response?.data?.errors;
 
@@ -77,9 +78,9 @@ function Login() {
 
       setError(
         firstValidationError ||
-        err.response?.data?.message ||
-        err.message ||
-        "Unable to sign in. Please try again."
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to sign in. Please try again."
       );
     } finally {
       setLoading(false);
@@ -93,11 +94,22 @@ function Login() {
           <img src={logo} alt="ACES Logo" />
           <h1>ALS Career System Evaluator</h1>
         </div>
+
+        <button type="button" className="student-access-button">
+          About us
+        </button>
       </header>
 
       <main className="login-layout">
         <section className="login-sidebar">
-          <div className="login-intro-panel">
+          <div
+            className="login-intro-panel"
+            style={{
+              backgroundImage: `linear-gradient(rgba(15, 100, 69, 0.88), rgba(13, 91, 59, 0.88)), url(${schoolBuilding})`,
+              backgroundPosition: "center",
+              backgroundSize: "cover",
+            }}
+          >
             <span className="panel-eyebrow">A PLACE TO BEGIN</span>
 
             <h2>
@@ -110,17 +122,6 @@ function Login() {
               An assessment that can help us lead you
               <br className="desktop-break" />
               to a career that is fit for you.
-            </p>
-          </div>
-
-          <div className="school-info-panel">
-            <span>NEED AN ACCOUNT?</span>
-
-            <h3>Start with your school.</h3>
-
-            <p>
-              Ask your school administrator to register your student
-              record or help with sign-in.
             </p>
           </div>
         </section>
@@ -151,9 +152,7 @@ function Login() {
                   disabled={loading}
                 />
 
-                <small>
-                  Use the Learner Reference Number on your school record.
-                </small>
+                <small>LRN on your school record.</small>
               </div>
 
               <div className="form-group password-group">
@@ -180,9 +179,7 @@ function Login() {
                   </button>
                 </div>
 
-                <small>
-                  Enter the password provided for your account.
-                </small>
+                <small>The Password provided for your account.</small>
               </div>
 
               {error && (
@@ -216,8 +213,8 @@ function Login() {
               <h3>Trouble signing in?</h3>
 
               <p>
-                Contact your school administrator for help with your LRN
-                or password. Student accounts are registered by the school.
+                Contact your school administrator for help with your LRN or
+                password. Student accounts are registered by the school.
               </p>
             </div>
           </div>

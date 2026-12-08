@@ -20,7 +20,7 @@ function Home() {
           className="student-access-button"
           onClick={() => navigate("/login")}
         >
-          STUDENT ACCESS
+          About us
         </button>
       </header>
 
@@ -51,15 +51,6 @@ function Home() {
             >
               Sign in
             </button>
-          </div>
-
-          <div className="home-school-card">
-            <span>NEED AN ACCOUNT?</span>
-            <h2>Start with your school.</h2>
-            <p>
-              Ask your school administrator to register your student
-              record or help with sign-in.
-            </p>
           </div>
         </div>
 
