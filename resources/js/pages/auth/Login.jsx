@@ -93,13 +93,6 @@ function Login() {
           <img src={logo} alt="ACES Logo" />
           <h1>ALS Career System Evaluator</h1>
         </div>
-
-        <button
-          className="student-access-button"
-          onClick={() => navigate("/")}
-        >
-          STUDENT ACCESS
-        </button>
       </header>
 
       <main className="login-layout">

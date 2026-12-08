@@ -16,17 +16,7 @@ export default function StudentHeader({
                     </span>
                 </Link>
 
-                <div className="flex items-center gap-3">
-                    {showBadge && (
-                        <Link
-                            to="/admin"
-                            title="Switch to Admin Workspace"
-                            className="rounded border border-[#DCE0D5] bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#4B5563] hover:border-[#176444] hover:text-[#176444] transition-colors"
-                        >
-                            STUDENT ACCESS
-                        </Link>
-                    )}
-                </div>
+                <div className="flex items-center gap-3" />
             </div>
         </header>
     );

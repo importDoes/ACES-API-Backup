@@ -246,6 +246,7 @@ export default function AdminRegistrationPage() {
     const [created, setCreated] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
+    const [fieldErrors, setFieldErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
 
     const fullName = [form.firstName, form.lastName, form.extension]
@@ -253,15 +254,49 @@ export default function AdminRegistrationPage() {
         .filter(Boolean)
         .join(' ');
 
+    const validateField = (field, value) => {
+        if (field === 'lrn') {
+            if (!/^\d{12}$/.test(value)) {
+                return 'LRN must contain exactly 12 digits (numbers only).';
+            }
+        }
+        if (field === 'zipCode') {
+            if (!/^\d{4}$/.test(value)) {
+                return 'ZIP Code must contain exactly 4 digits (numbers only).';
+            }
+        }
+        return '';
+    };
+
     const handleChange = (field) => (e) => {
+        const value = e.target.value;
         setCreated(false);
-        setForm((prev) => ({ ...prev, [field]: e.target.value }));
+        setForm((prev) => ({ ...prev, [field]: value }));
+        if (field === 'lrn' || field === 'zipCode') {
+            setFieldErrors((prev) => ({
+                ...prev,
+                [field]: value ? validateField(field, value) : '',
+            }));
+        }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setSubmitting(true);
         setError(null);
+
+        const lrnError = validateField('lrn', form.lrn);
+        const zipError = validateField('zipCode', form.zipCode);
+        if (lrnError || zipError) {
+            setFieldErrors((prev) => ({
+                ...prev,
+                lrn: lrnError,
+                zipCode: zipError,
+            }));
+            setError(lrnError || zipError);
+            return;
+        }
+
+        setSubmitting(true);
         try {
             await api.post('/register', {
                 lrn: form.lrn,
@@ -425,10 +460,20 @@ export default function AdminRegistrationPage() {
                                 </label>
                                 <input
                                     type="text"
+                                    inputMode="numeric"
+                                    maxLength={12}
                                     value={form.lrn}
                                     onChange={handleChange('lrn')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    placeholder="12-digit LRN"
+                                    className={`w-full rounded-lg border bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A1A] focus:outline-none ${
+                                        fieldErrors.lrn
+                                            ? 'border-red-500 focus:border-red-500'
+                                            : 'border-[#DCE0D5] focus:border-[#176444]'
+                                    }`}
                                 />
+                                {fieldErrors.lrn && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.lrn}</p>
+                                )}
                             </div>
 
                             <div>
@@ -609,10 +654,20 @@ export default function AdminRegistrationPage() {
                                 </label>
                                 <input
                                     type="text"
+                                    inputMode="numeric"
+                                    maxLength={4}
                                     value={form.zipCode}
                                     onChange={handleChange('zipCode')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    placeholder="4-digit ZIP Code"
+                                    className={`w-full rounded-lg border bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:outline-none ${
+                                        fieldErrors.zipCode
+                                            ? 'border-red-500 focus:border-red-500'
+                                            : 'border-[#DCE0D5] focus:border-[#176444]'
+                                    }`}
                                 />
+                                {fieldErrors.zipCode && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.zipCode}</p>
+                                )}
                             </div>
                         </div>
                     </div>

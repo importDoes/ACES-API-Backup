@@ -48,14 +48,6 @@ export default function AdminLayout({ children, showFooter = false }) {
                             <span>Dashboard</span>
                         </Link>
 
-                        <Link
-                            to="/admin"
-                            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-[#B7C4BC] hover:bg-white/5 hover:text-white transition-colors"
-                        >
-                            <Users className="h-4 w-4 text-[#8FA396]" />
-                            <span>Students</span>
-                        </Link>
-
                         {/* Assessments Expandable */}
                         <div>
                             <button
@@ -81,15 +73,6 @@ export default function AdminLayout({ children, showFooter = false }) {
                                         className="block rounded-md px-2.5 py-1.5 text-[11px] text-[#A3B3AA] hover:bg-white/5 hover:text-white transition-colors"
                                     >
                                         All Submissions
-                                    </Link>
-                                    <Link
-                                        to="/roadmap"
-                                        className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[11px] text-[#A3B3AA] hover:bg-white/5 hover:text-white transition-colors"
-                                    >
-                                        <span>Guidance Queue</span>
-                                        <span className="inline-flex items-center justify-center rounded-full bg-[#F1D65C] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#18231D]">
-                                            15
-                                        </span>
                                     </Link>
                                 </div>
                             )}

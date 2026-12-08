@@ -232,14 +232,6 @@ function Assessment() {
           <img src={logo} alt="ACES Logo" />
           <h1>ALS Career System Evaluator</h1>
         </div>
-
-        <button
-          type="button"
-          className="assessment-access-button"
-          onClick={() => navigate("/landing")}
-        >
-          STUDENT ACCESS
-        </button>
       </header>
 
       {loading && (
