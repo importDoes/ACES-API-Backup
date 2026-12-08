@@ -660,7 +660,7 @@ export default function PersonalizedRoadmapPage() {
                 {/* Bottom Navigation */}
                 <div className="mt-8 flex justify-end">
                     <Link
-                        to="/landing"
+                        to="/student"
                         className="rounded-lg bg-[#176444] px-12 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#135338]"
                     >
                         Return to Student Home
