@@ -20,15 +20,41 @@ class UserSeeder extends Seeder
                 'email' => 'student1@gmail.com',
                 'password_hash' => Hash::make('Password123!'),
             ],
+
             [
                 'lrn' => '123456789013',
                 'email' => 'student2@gmail.com',
                 'password_hash' => Hash::make('Password123!'),
             ],
+
             [
                 'lrn' => '123456789014',
                 'email' => null,
                 'password_hash' => Hash::make('Password123!'),
+            ],
+
+            [
+                'lrn' => '136471120417',
+                'email' => null,
+                'password_hash' => Hash::make('My**name7410**jc963.'),
+            ],
+
+            [
+                'lrn' => '987654321098',
+                'email' => null,
+                'password_hash' => Hash::make('Pup1234***'),
+            ],
+
+            [
+                'lrn' => '136498100028',
+                'email' => null,
+                'password_hash' => Hash::make('Pup1234***'),
+            ],
+
+            [
+                'lrn' => '109323121079',
+                'email' => null,
+                'password_hash' => Hash::make('Pup1234***'),
             ],
         ];
 

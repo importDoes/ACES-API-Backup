@@ -1,11 +1,19 @@
 /* LOGIN PAGE */
 
 .login-page {
+  box-sizing: border-box;
   min-height: 100vh;
-  padding: 32px 4.45%;
+  padding: 32px 4.45% 64px;
   background: #f1f2ed;
   color: #19251f;
   font-family: Arial, Helvetica, sans-serif;
+  animation: loginFadeIn 500ms ease both;
+}
+
+.login-page *,
+.login-page *::before,
+.login-page *::after {
+  box-sizing: border-box;
 }
 
 /* HEADER */
@@ -16,6 +24,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 44px;
+  animation: loginSlideDown 550ms ease both;
 }
 
 .login-brand {
@@ -37,8 +46,8 @@
 }
 
 .student-access-button {
-  min-width: 154px;
-  padding: 11px 20px;
+  min-width: 97px;
+  padding: 12px 20px;
   border: none;
   border-radius: 5px;
   background: #ffffff;
@@ -46,11 +55,20 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .student-access-button:hover {
   background: #e5eee8;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.07);
+}
+
+.student-access-button:active {
+  transform: scale(0.97);
 }
 
 /* MAIN LAYOUT */
@@ -66,16 +84,36 @@
 
 .login-sidebar {
   display: flex;
-  flex-direction: column;
-  gap: 32px;
+  min-width: 0;
 }
 
 .login-intro-panel {
-  min-height: 447px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 816px;
+  overflow: hidden;
   padding: 42px 40px;
   border-radius: 12px;
-  background: #17251e;
+  background:
+    linear-gradient(135deg, rgba(15, 100, 69, 0.94), rgba(13, 91, 59, 0.94)),
+    #176849;
   color: #ffffff;
+  animation: loginSlideUp 600ms ease 100ms both;
+}
+
+.login-intro-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(
+    150deg,
+    transparent 0,
+    transparent 28px,
+    rgba(255, 255, 255, 0.035) 29px,
+    rgba(255, 255, 255, 0.035) 33px
+  );
+  content: "";
 }
 
 .panel-eyebrow {
@@ -96,35 +134,8 @@
 
 .login-intro-panel p {
   margin: 0;
-  color: #d0d8d2;
+  color: #ffffff;
   font-size: 18px;
-  line-height: 1.5;
-}
-
-.school-info-panel {
-  min-height: 222px;
-  padding: 33px 32px;
-  border-radius: 12px;
-  background: #ffe16a;
-  color: #17251e;
-}
-
-.school-info-panel span {
-  display: block;
-  margin-bottom: 17px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.school-info-panel h3 {
-  margin: 0 0 13px;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.school-info-panel p {
-  margin: 0;
-  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -137,6 +148,8 @@
   border: 1px solid #d5dbd5;
   border-radius: 12px;
   background: #ffffff;
+  transition: box-shadow 250ms ease;
+  animation: loginSlideUp 650ms ease 160ms both;
 }
 
 .login-form-content {
@@ -176,13 +189,16 @@
   height: 59px;
   padding: 0 16px;
   border: 1px solid #89988e;
-  border-radius: 5px;
+  border-radius: 999px;
   outline: none;
   background: #ffffff;
   color: #19251f;
   font-family: inherit;
   font-size: 16px;
-  transition: border 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
 }
 
 .form-group input::placeholder {
@@ -222,6 +238,18 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.show-password-button:hover {
+  color: #20845b;
+  transform: translateY(-1px);
+}
+
+.show-password-button:active {
+  transform: scale(0.95);
 }
 
 /* SIGN IN BUTTON */
@@ -231,17 +259,42 @@
   height: 57px;
   margin-top: 1px;
   border: none;
-  border-radius: 6px;
-  background: #176849;
-  color: #ffffff;
+  border-radius: 999px;
+  background: #f4d653;
+  color: #111a15;
   font-size: 16px;
   font-weight: 700;
+  text-decoration: underline;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .sign-in-button:hover {
-  background: #10563b;
+  background: #ebcc41;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(23, 104, 73, 0.18);
+}
+
+.sign-in-button:active {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.sign-in-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* FORM ERROR */
+
+.login-error {
+  margin: 0 0 16px;
+  color: #a32626;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 /* FORGOT PASSWORD */
@@ -255,10 +308,15 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    color 180ms ease,
+    transform 180ms ease;
 }
 
 .forgot-password-button:hover {
+  color: #20845b;
   text-decoration: underline;
+  transform: translateY(-1px);
 }
 
 /* HELP BOX */
@@ -295,10 +353,12 @@
   }
 
   .login-intro-panel {
+    min-height: 720px;
     padding: 35px 28px;
   }
 
   .login-form-panel {
+    min-height: 720px;
     padding: 60px 35px 40px;
   }
 
@@ -335,10 +395,6 @@
     grid-template-columns: 1fr;
   }
 
-  .login-sidebar {
-    gap: 18px;
-  }
-
   .login-intro-panel {
     min-height: auto;
     padding: 35px 28px;
@@ -346,11 +402,6 @@
 
   .login-intro-panel h2 {
     font-size: 38px;
-  }
-
-  .school-info-panel {
-    min-height: auto;
-    padding: 28px;
   }
 
   .login-form-panel {
@@ -390,110 +441,25 @@
   }
 }
 
-/* ========================================
-   LOGIN PAGE ANIMATIONS
-======================================== */
+/* ACCESSIBILITY */
 
-/* Initial page entrance */
-.login-page {
-  animation: loginFadeIn 500ms ease both;
+@media (prefers-reduced-motion: reduce) {
+  .login-page,
+  .login-header,
+  .login-intro-panel,
+  .login-form-panel {
+    animation: none;
+  }
+
+  .login-page *,
+  .login-page *::before,
+  .login-page *::after {
+    transition: none !important;
+  }
 }
 
-.login-header {
-  animation: loginSlideDown 550ms ease both;
-}
+/* ANIMATION KEYFRAMES */
 
-.login-intro-panel {
-  animation: loginSlideUp 600ms ease 100ms both;
-}
-
-.school-info-panel {
-  animation: loginSlideUp 600ms ease 220ms both;
-}
-
-.login-form-panel {
-  animation: loginSlideUp 650ms ease 160ms both;
-}
-
-/* Form panel interaction */
-.login-form-panel {
-  transition: box-shadow 250ms ease;
-}
-
-/* Input focus transitions */
-.form-group input {
-  transition:
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    background-color 200ms ease;
-}
-
-/* Password visibility button */
-.show-password-button {
-  transition:
-    color 180ms ease,
-    transform 180ms ease;
-}
-
-.show-password-button:hover {
-  color: #20845b;
-  transform: translateY(-1px);
-}
-
-.show-password-button:active {
-  transform: scale(0.95);
-}
-
-/* Sign-in button */
-.sign-in-button {
-  transition:
-    background-color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.sign-in-button:hover {
-  background: #10563b;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 12px rgba(23, 104, 73, 0.18);
-}
-
-.sign-in-button:active {
-  transform: scale(0.98);
-  box-shadow: none;
-}
-
-/* Forgot password interaction */
-.forgot-password-button {
-  transition:
-    color 180ms ease,
-    transform 180ms ease;
-}
-
-.forgot-password-button:hover {
-  color: #20845b;
-  transform: translateY(-1px);
-}
-
-/* Header button */
-.login-header .student-access-button {
-  transition:
-    background-color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.login-header .student-access-button:hover {
-  background: #e5eee8;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.07);
-}
-
-.login-header .student-access-button:active {
-  transform: scale(0.97);
-}
-
-/* Animation keyframes */
 @keyframes loginFadeIn {
   from {
     opacity: 0;
@@ -522,22 +488,5 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .login-page,
-  .login-header,
-  .login-intro-panel,
-  .school-info-panel,
-  .login-form-panel {
-    animation: none;
-  }
-
-  .login-page *,
-  .login-page *::before,
-  .login-page *::after {
-    transition: none !important;
   }
 }
