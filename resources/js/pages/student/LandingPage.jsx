@@ -41,6 +41,8 @@ export default function LandingPage() {
     // const [assessmentStatus, setAssessmentStatus] = useState('{assessmentStatus}');
     const [assessmentStatus, setAssessmentStatus] = useState("Not Started");
     const [firstName, setFirstName] = useState("");
+    const [studentName, setStudentName] = useState("...");
+    const [studentLrn, setStudentLrn] = useState("...");
 
     useEffect(() => {
         let active = true;
@@ -65,9 +67,15 @@ export default function LandingPage() {
             }
 
             if (meRes.status === 'fulfilled') {
-                const fullName = meRes.value.data?.data?.user_details?.name || '';
+                const userData = meRes.value.data?.data;
+                const fullName = userData?.user_details?.name || '';
                 const extractedFirst = fullName.trim().split(/\s+/)[0] || '';
                 setFirstName(extractedFirst);
+                setStudentName(fullName || '—');
+                setStudentLrn(userData?.lrn || '—');
+            } else {
+                setStudentName('—');
+                setStudentLrn('—');
             }
         }
         loadLandingData();
@@ -95,7 +103,7 @@ export default function LandingPage() {
                                         STUDENT NAME
                                     </p>
                                     <p className="mt-0.5 text-sm font-bold text-[#1A1A1A]">
-                                        Juan Dela Cruz
+                                        {studentName}
                                     </p>
                                 </div>
                                 <div>
@@ -103,7 +111,7 @@ export default function LandingPage() {
                                         LRN NUMBER
                                     </p>
                                     <p className="mt-0.5 font-mono text-xs font-semibold text-[#1A1A1A]">
-                                        109283746512
+                                        {studentLrn}
                                     </p>
                                 </div>
                                 <div>
@@ -193,20 +201,6 @@ export default function LandingPage() {
             <footer className="mx-auto mt-5 w-[calc(100%-3rem)] max-w-7xl border-t border-[#7A7D78] bg-[#F3F4EF] sm:w-[calc(100%-4rem)] lg:w-[calc(100%-5rem)]">
                 <div className="flex items-center justify-between px-0 py-4 text-[11px] text-[#6B7280]">
                     <span>ACES Portal</span>
-                    <div className="flex items-center gap-4">
-                        <Link to="/admin" className="transition-colors hover:text-[#176444]">
-                            Admin Dashboard
-                        </Link>
-                        <Link
-                            to="/admin/register"
-                            className="transition-colors hover:text-[#176444]"
-                        >
-                            Register Student
-                        </Link>
-                        <Link to="/roadmap" className="transition-colors hover:text-[#176444]">
-                            Roadmap
-                        </Link>
-                    </div>
                 </div>
             </footer>
         </div>
