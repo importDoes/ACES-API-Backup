@@ -6,7 +6,6 @@ import {
 } from "react-router-dom";
 
 // Public pages
-import Home from "../pages/auth/Home";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 
@@ -26,7 +25,7 @@ function Routes() {
         <BrowserRouter>
             <RouterRoutes>
                 {/* Public routes */}
-                <Route path="/" element={<Home />} />
+                <Route path="/" element={<Navigate to="/login" replace />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 

@@ -359,11 +359,7 @@ export default function PersonalizedRoadmapPage() {
                             {hasAIContent && (
                                 <section className="mb-6 rounded-2xl border border-[#DCE8DF] bg-[#F8F9F6] p-6 shadow-sm sm:p-8">
                                     <div className="mb-4">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#176444]">
-                                            AI-POWERED CAREER GUIDANCE
-                                        </p>
-
-                                        <h2 className="mt-1 text-xl font-bold text-[#1A1A1A]">
+                                        <h2 className="text-xl font-bold text-[#1A1A1A]">
                                             Understanding Your Recommended Path
                                         </h2>
 
@@ -408,13 +404,6 @@ export default function PersonalizedRoadmapPage() {
                                             </ul>
                                         </div>
                                     )}
-
-                                    <p className="mt-5 text-[11px] leading-relaxed text-gray-400">
-                                        AI-generated guidance is supplementary. Your official
-                                        recommendation and assessment scores are determined by
-                                        the ACES evaluation system and remain subject to guidance
-                                        personnel review.
-                                    </p>
                                 </section>
                             )}
 

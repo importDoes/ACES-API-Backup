@@ -40,14 +40,21 @@ const FEATURE_CARDS = [
 export default function LandingPage() {
     // const [assessmentStatus, setAssessmentStatus] = useState('{assessmentStatus}');
     const [assessmentStatus, setAssessmentStatus] = useState("Not Started");
+    const [firstName, setFirstName] = useState("");
 
     useEffect(() => {
         let active = true;
-        async function loadStatus() {
-            try {
-                const res = await api.get('/route-assessment/my-sessions');
-                if (!active) return;
-                const sessions = Array.isArray(res.data?.data) ? res.data.data : [];
+        async function loadLandingData() {
+            const [sessionsRes, meRes] = await Promise.allSettled([
+                api.get('/route-assessment/my-sessions'),
+                api.get('/auth/me'),
+            ]);
+            if (!active) return;
+
+            if (sessionsRes.status === 'fulfilled') {
+                const sessions = Array.isArray(sessionsRes.value.data?.data)
+                    ? sessionsRes.value.data.data
+                    : [];
                 if (sessions.length === 0) {
                     setAssessmentStatus("Not Started");
                 } else if (sessions[0]?.evaluation) {
@@ -55,11 +62,15 @@ export default function LandingPage() {
                 } else {
                     setAssessmentStatus('In Progress');
                 }
-            } catch {
-                // Keep default {assessmentStatus} if unauthenticated or offline
+            }
+
+            if (meRes.status === 'fulfilled') {
+                const fullName = meRes.value.data?.data?.user_details?.name || '';
+                const extractedFirst = fullName.trim().split(/\s+/)[0] || '';
+                setFirstName(extractedFirst);
             }
         }
-        loadStatus();
+        loadLandingData();
         return () => { active = false; };
     }, []);
 
@@ -67,23 +78,14 @@ export default function LandingPage() {
         <div className="flex min-h-screen flex-col bg-[#F3F4EF]">
             <StudentHeader title="ALS Career Evaluator System" showBadge />
 
-            <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-7 sm:px-8 lg:px-10 lg:py-7">
+            <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-5 sm:px-8 lg:px-10 lg:py-5">
                 {/* Main 2-Column Welcome Card */}
                 <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
                     {/* Left Column */}
                     <section className="flex flex-col rounded-3xl border border-[#E2E4DC] bg-white p-7 sm:p-10 lg:col-span-7">
                         <div className="flex flex-1 flex-col">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-[#176444] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                                    ALS CAREER EVALUATOR SYSTEM
-                                </span>
-                                <span className="text-[11px] font-medium text-[#4B5563]">
-                                    &bull; DepEd Guidance
-                                </span>
-                            </div>
-
-                            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#1A1A1A] sm:text-[42px]">
-                                Welcome!
+                            <h1 className="text-4xl font-bold tracking-tight text-[#1A1A1A] sm:text-[42px]">
+                                {firstName ? `Welcome, ${firstName}!` : 'Welcome!'}
                             </h1>
 
                             {/* Student Info Box */}
@@ -122,7 +124,7 @@ export default function LandingPage() {
                             </p>
                         </div>
 
-                        <div className="mt-8 border-t border-[#E2E4DC] pt-4">
+                        <div className="mt-5 border-t border-[#E2E4DC] pt-4">
                             <div className="flex flex-wrap items-center gap-4">
                                 <Link
                                     to="/assessment"
@@ -130,19 +132,13 @@ export default function LandingPage() {
                                 >
                                     Start Assessment
                                 </Link>
-                                <span className="text-[11px] text-[#6B7280]">
-                                    Begins at section 1 RIASEC
-                                </span>
                             </div>
                         </div>
                     </section>
 
                     {/* Right Column: Dark Green Evaluation Areas */}
                     <section className="rounded-3xl bg-[#176444] p-7 text-white sm:p-8 lg:col-span-5">
-                        <p className="inline-block rounded-full bg-[#18231D] px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#F1D65C]">
-                            6 EVALUATION AREAS
-                        </p>
-                        <h2 className="mt-3 text-xl font-bold tracking-tight text-white">
+                        <h2 className="text-xl font-bold tracking-tight text-white">
                             What the assessment covers
                         </h2>
                         <p className="mt-1 text-xs leading-relaxed text-white/85">
@@ -194,7 +190,7 @@ export default function LandingPage() {
                 </div>
             </main>
 
-            <footer className="mx-auto mt-8 w-[calc(100%-3rem)] max-w-7xl border-t border-[#7A7D78] bg-[#F3F4EF] sm:w-[calc(100%-4rem)] lg:w-[calc(100%-5rem)]">
+            <footer className="mx-auto mt-5 w-[calc(100%-3rem)] max-w-7xl border-t border-[#7A7D78] bg-[#F3F4EF] sm:w-[calc(100%-4rem)] lg:w-[calc(100%-5rem)]">
                 <div className="flex items-center justify-between px-0 py-4 text-[11px] text-[#6B7280]">
                     <span>ACES Portal</span>
                     <div className="flex items-center gap-4">

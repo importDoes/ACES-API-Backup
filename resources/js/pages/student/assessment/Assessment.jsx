@@ -385,49 +385,83 @@ function Assessment() {
                 </p>
 
                 <div className="assessment-options">
-                  {question.options?.map((option, optIdx) => {
+                  {[...(question.options ?? [])]
+                    .sort((a, b) => {
+                      const rank = (opt) => {
+                        const l = (opt.option_label || "").toLowerCase();
+                        if (l.includes("strongly agree") || l.includes("extensive")) return 0;
+                        if ((l.includes("agree") && !l.includes("disagree")) || l.includes("regular participation")) return 1;
+                        if ((l.includes("disagree") && !l.includes("strongly")) || l.includes("occasional participation")) return 2;
+                        if (l.includes("strongly disagree") || l.includes("observed")) return 3;
+                        if (l.includes("neutral") || l.includes("no exposure")) return 4;
+                        return 5;
+                      };
+                      return rank(a) - rank(b);
+                    })
+                    .map((option, optIdx) => {
+                    const isSelected = selectedAnswer === option.id;
                     const labelLower = (option.option_label || "").toLowerCase();
+                    const isAgreement =
+                      labelLower.includes("strongly agree") ||
+                      (labelLower.includes("agree") && !labelLower.includes("disagree")) ||
+                      labelLower.includes("extensive") ||
+                      labelLower.includes("regular participation") ||
+                      optIdx === 0 ||
+                      optIdx === 1;
+                    const isDisagreement =
+                      labelLower.includes("strongly disagree") ||
+                      labelLower.includes("disagree") ||
+                      labelLower.includes("occasional participation") ||
+                      labelLower.includes("observed") ||
+                      optIdx === 2 ||
+                      optIdx === 3;
+
+                    const iconBg = isSelected
+                      ? "#F1D65C"
+                      : isAgreement || isDisagreement
+                        ? "#000000"
+                        : "#E5E7EB";
+                    const iconFill = isSelected
+                      ? "#000000"
+                      : isAgreement || isDisagreement
+                        ? "#FFFFFF"
+                        : "#19251F";
+
                     const renderChoiceIcon = () => {
-                      if (labelLower.includes("strongly agree") || optIdx === 0) {
+                      if (isAgreement) {
                         return (
-                          <span className="choice-icon choice-icon-sa" aria-hidden="true">
+                          <span
+                            className="choice-icon"
+                            style={{ backgroundColor: iconBg }}
+                            aria-hidden="true"
+                          >
                             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                              <path d="M6 2L10.5 9.5H1.5L6 2Z" fill="#19251F" />
+                              <path d="M6 2L10.5 9.5H1.5L6 2Z" fill={iconFill} />
                             </svg>
                           </span>
                         );
                       }
-                      if (labelLower.includes("agree") && !labelLower.includes("disagree")) {
+                      if (isDisagreement) {
                         return (
-                          <span className="choice-icon choice-icon-a" aria-hidden="true">
+                          <span
+                            className="choice-icon"
+                            style={{ backgroundColor: iconBg }}
+                            aria-hidden="true"
+                          >
                             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                              <path d="M6 1.5L10.5 6L6 10.5L1.5 6L6 1.5Z" fill="#FFFFFF" />
-                            </svg>
-                          </span>
-                        );
-                      }
-                      if (labelLower.includes("strongly disagree") || optIdx === 3) {
-                        return (
-                          <span className="choice-icon choice-icon-sd" aria-hidden="true">
-                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                              <rect x="2" y="2" width="6" height="6" fill="#F1D65C" />
-                            </svg>
-                          </span>
-                        );
-                      }
-                      if (labelLower.includes("disagree") || optIdx === 2) {
-                        return (
-                          <span className="choice-icon choice-icon-d" aria-hidden="true">
-                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                              <circle cx="5" cy="5" r="2.5" fill="#19251F" />
+                              <path d="M6 9.5L10.5 2H1.5L6 9.5Z" fill={iconFill} />
                             </svg>
                           </span>
                         );
                       }
                       return (
-                        <span className="choice-icon choice-icon-n" aria-hidden="true">
+                        <span
+                          className="choice-icon"
+                          style={{ backgroundColor: iconBg }}
+                          aria-hidden="true"
+                        >
                           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                            <circle cx="5" cy="5" r="2.5" fill="#19251F" />
+                            <circle cx="5" cy="5" r="2.5" fill={iconFill} />
                           </svg>
                         </span>
                       );
@@ -436,21 +470,54 @@ function Assessment() {
                     return (
                       <label
                         key={option.id}
-                        className={`assessment-option ${
-                          selectedAnswer === option.id ? "selected" : ""
-                        }`}
+                        className={`assessment-option ${isSelected ? "selected" : ""}`}
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: "#176444",
+                                borderColor: "#176444",
+                                color: "#FFFFFF",
+                              }
+                            : undefined
+                        }
                       >
                         <input
                           type="radio"
                           name={`question-${question.id}`}
                           value={option.id}
-                          checked={selectedAnswer === option.id}
+                          checked={isSelected}
                           onChange={() => handleAnswer(option.id)}
                         />
 
                         {renderChoiceIcon()}
                         <span className="assessment-option-label">{option.option_label}</span>
-                        <span className="custom-radio" />
+                        {isSelected ? (
+                          <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 22 22"
+                            fill="none"
+                            aria-hidden="true"
+                            style={{ flexShrink: 0 }}
+                          >
+                            <circle
+                              cx="11"
+                              cy="11"
+                              r="10"
+                              stroke="#F1D65C"
+                              strokeWidth="1.75"
+                            />
+                            <path
+                              d="M6.5 11.2L9.5 14.2L15.5 8.2"
+                              stroke="#F1D65C"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        ) : (
+                          <span className="custom-radio" />
+                        )}
                       </label>
                     );
                   })}
@@ -584,12 +651,6 @@ function Assessment() {
 
           return (
             <section className="results-container">
-              <span className="assessment-eyebrow">YOUR ASSESSMENT RESULTS</span>
-              <h2 className="results-title">A path that builds on you.</h2>
-              <p className="results-subtitle">
-                Review your ACES recommendation, understand the explanation, and see how your scores were computed.
-              </p>
-
               <div className="results-grid">
                 <article className="results-primary-card">
                   <span className="results-primary-label">
