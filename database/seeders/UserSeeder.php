@@ -24,7 +24,6 @@ class UserSeeder extends Seeder
             [
                 'lrn' => '123456789013',
                 'email' => 'student2@gmail.com',
-                0.
                 'password_hash' => Hash::make('Password123!'),
             ],
 
