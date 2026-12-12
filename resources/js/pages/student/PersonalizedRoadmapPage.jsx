@@ -145,17 +145,31 @@ export default function PersonalizedRoadmapPage() {
         ? Math.round((completedSteps / steps.length) * 100)
         : 0;
 
-    const routeName =
-        roadmapData?.route_evaluation?.recommended_route?.name ||
-        roadmapData?.roadmap_template?.recommendation_route?.name ||
-        "Career Pathway";
+    const isRiasec = Boolean(roadmapData?.route_evaluation?.riasec_profile);
+    const selectedOnetCode = roadmapData?.route_evaluation?.selected_onet_soc_code || "";
+    const firstStepTitle = steps[0]?.title || "";
+    const selectedOccupationTitle = useMemo(() => {
+        if (!isRiasec) return "";
+        const match = /^Explore\s+(.+?)\s*\([^)]+\)$/i.exec(firstStepTitle);
+        return match ? match[1].trim() : selectedOnetCode;
+    }, [isRiasec, firstStepTitle, selectedOnetCode]);
 
-    const roadmapTitle =
-        roadmapData?.roadmap_template?.title || `${routeName} Roadmap`;
+    const routeName = isRiasec
+        ? "Career Interest Roadmap"
+        : roadmapData?.route_evaluation?.recommended_route?.name ||
+          roadmapData?.roadmap_template?.recommendation_route?.name ||
+          "Career Pathway";
 
-    const routeDescription =
-        roadmapData?.route_evaluation?.recommended_route?.description ||
-        "Follow these recommended steps to work toward your career goals.";
+    const roadmapTitle = isRiasec
+        ? selectedOccupationTitle
+            ? `${selectedOccupationTitle} Roadmap`
+            : "Career Interest Roadmap"
+        : roadmapData?.roadmap_template?.title || `${routeName} Roadmap`;
+
+    const routeDescription = isRiasec
+        ? `Practical career preparation steps for ${selectedOccupationTitle || "your selected occupation"} aligned with your ${roadmapData?.route_evaluation?.riasec_profile} RIASEC profile.`
+        : roadmapData?.route_evaluation?.recommended_route?.description ||
+          "Follow these recommended steps to work toward your career goals.";
 
     const aiContent = roadmapData?.route_evaluation?.ai_content;
 
@@ -168,11 +182,18 @@ export default function PersonalizedRoadmapPage() {
     const aiSuggestions =
         aiContent?.generation_status === "completed" &&
         Array.isArray(aiContent?.roadmap_suggestions)
-            ? aiContent.roadmap_suggestions.filter(
-                (suggestion) =>
-                    typeof suggestion === "string" &&
-                    suggestion.trim().length > 0
-            )
+            ? aiContent.roadmap_suggestions.filter((suggestion) => {
+                if (typeof suggestion === "string") {
+                    return !isRiasec && suggestion.trim().length > 0;
+                }
+                if (isRiasec && suggestion && typeof suggestion === "object") {
+                    if (selectedOnetCode) {
+                        return suggestion.onet_soc_code === selectedOnetCode;
+                    }
+                    return Boolean(suggestion.why_it_matches);
+                }
+                return false;
+            })
             : [];
 
     const hasAIContent =
@@ -232,7 +253,13 @@ export default function PersonalizedRoadmapPage() {
                 {/* Page Header */}
                 <div className="mb-6">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[#176444]">
-                        YOUR NEXT STEPS — {routeName}
+                        {roadmapData?.route_evaluation?.riasec_profile
+                            ? `RIASEC PROFILE: ${roadmapData.route_evaluation.riasec_profile}${
+                                  roadmapData.route_evaluation.selected_onet_soc_code
+                                      ? ` · SELECTED CAREER: ${roadmapData.route_evaluation.selected_onet_soc_code}`
+                                      : ''
+                              }`
+                            : `YOUR NEXT STEPS — ${routeName}`}
                     </p>
 
                     <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#1A1A1A]">
@@ -397,7 +424,9 @@ export default function PersonalizedRoadmapPage() {
                                                         </span>
 
                                                         <p className="text-sm leading-relaxed text-gray-600">
-                                                            {suggestion}
+                                                            {typeof suggestion === "string"
+                                                                ? suggestion
+                                                                : `${suggestion.onet_soc_code ? `[${suggestion.onet_soc_code}] ` : ""}${suggestion.why_it_matches ?? ""}`}
                                                         </p>
                                                     </li>
                                                 ))}

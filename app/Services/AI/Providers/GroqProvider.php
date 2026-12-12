@@ -20,27 +20,73 @@ class GroqProvider implements AIProviderInterface
             throw new RuntimeException('Groq API key is not configured.');
         }
 
-        $schema = [
-            'type' => 'object',
-            'properties' => [
-                'explanation' => [
-                    'type' => 'string',
-                ],
-                'roadmap_suggestions' => [
-                    'type' => 'array',
-                    'items' => [
+        $isRiasec = isset($context['riasec_profile']);
+
+        if ($isRiasec) {
+            $schema = [
+                'type' => 'object',
+                'properties' => [
+                    'explanation' => [
                         'type' => 'string',
                     ],
+                    'occupation_explanations' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'onet_soc_code' => ['type' => 'string'],
+                                'why_it_matches' => ['type' => 'string'],
+                                'strongest_dimensions' => [
+                                    'type' => 'array',
+                                    'items' => ['type' => 'string'],
+                                ],
+                            ],
+                            'required' => ['onet_soc_code', 'why_it_matches', 'strongest_dimensions'],
+                            'additionalProperties' => false,
+                        ],
+                    ],
                 ],
-            ],
-            'required' => [
-                'explanation',
-                'roadmap_suggestions',
-            ],
-            'additionalProperties' => false,
-        ];
+                'required' => ['explanation', 'occupation_explanations'],
+                'additionalProperties' => false,
+            ];
 
-        $systemPrompt = <<<'PROMPT'
+            $systemPrompt = <<<'PROMPT'
+You are ACES, an AI-assisted career guidance explanation service.
+
+Your task is to explain the student's deterministic RIASEC profile and why each of the supplied matched O*NET occupations fits their interests.
+
+Strict rules:
+- Explain ONLY the supplied matched_occupations.
+- Never create, add, remove, reorder, or rescore occupations.
+- Never modify similarity scores or RIASEC scores.
+- Never invent qualifications, salaries, job vacancies, employment statistics, or TESDA programs.
+- Never claim that a match guarantees career success.
+- Ground every explanation in the supplied occupation description, tasks, and RIASEC scores.
+- Use clear, encouraging, student-friendly language.
+- Return only the structured JSON requested by the API.
+PROMPT;
+        } else {
+            $schema = [
+                'type' => 'object',
+                'properties' => [
+                    'explanation' => [
+                        'type' => 'string',
+                    ],
+                    'roadmap_suggestions' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'string',
+                        ],
+                    ],
+                ],
+                'required' => [
+                    'explanation',
+                    'roadmap_suggestions',
+                ],
+                'additionalProperties' => false,
+            ];
+
+            $systemPrompt = <<<'PROMPT'
 You are ACES, an AI-assisted career guidance explanation service for
 Alternative Learning System (ALS) learners.
 
@@ -59,6 +105,7 @@ Important rules:
   recommendation and existing roadmap.
 - Return only the structured response requested by the API.
 PROMPT;
+        }
 
         $response = Http::withToken($apiKey)
             ->acceptJson()
@@ -130,6 +177,26 @@ PROMPT;
                 'Groq returned invalid JSON: ' . $exception->getMessage(),
                 previous: $exception
             );
+        }
+
+        if ($isRiasec) {
+            if (
+                !is_array($result) ||
+                !is_string($result['explanation'] ?? null) ||
+                trim($result['explanation']) === '' ||
+                !is_array($result['occupation_explanations'] ?? null)
+            ) {
+                throw new RuntimeException(
+                    'Groq response does not match the expected RIASEC structure.'
+                );
+            }
+
+            return [
+                'explanation' => trim($result['explanation']),
+                'occupation_explanations' => $result['occupation_explanations'],
+                'provider' => 'groq',
+                'model' => $model,
+            ];
         }
 
         if (

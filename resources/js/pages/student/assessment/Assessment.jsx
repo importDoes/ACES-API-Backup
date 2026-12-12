@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Home } from "lucide-react";
 import logo from "../../../assets/logo.png";
 import api from "../../../services/api";
 import "../../../styles/user/assessment/assessment.css";
 
 function Assessment() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isResultsView = searchParams.get("view") === "results";
 
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -107,14 +110,59 @@ function Assessment() {
   }, []);
 
   useEffect(() => {
+    if (isResultsView) {
+      let active = true;
+      (async () => {
+        try {
+          setLoading(true);
+          setError("");
+          const sessionsRes = await api.get("/route-assessment/my-sessions");
+          const sessions = Array.isArray(sessionsRes.data?.data)
+            ? sessionsRes.data.data
+            : [];
+          const completedSession = sessions.find((s) => s.evaluation);
+          if (!completedSession) {
+            if (active) {
+              setError("No completed assessment results found.");
+              setLoading(false);
+            }
+            return;
+          }
+          const resultRes = await api.get(
+            `/route-assessment/sessions/${completedSession.id}/result`
+          );
+          if (!active) return;
+          setSessionId(completedSession.id);
+          setResult(resultRes.data?.data ?? completedSession.evaluation);
+          setPageView("results");
+        } catch (err) {
+          if (!active) return;
+          if (err.response?.status === 401) {
+            localStorage.removeItem("aces_access_token");
+            navigate("/login", { replace: true });
+            return;
+          }
+          setError(
+            err.response?.data?.message ||
+              "Unable to load your assessment results."
+          );
+        } finally {
+          if (active) setLoading(false);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }
+
     fetchQuestions();
-  }, [fetchQuestions]);
+  }, [isResultsView, fetchQuestions, navigate]);
 
   useEffect(() => {
-    if (questions.length > 0 && !sessionId) {
+    if (!isResultsView && questions.length > 0 && !sessionId) {
       createAssessmentSession();
     }
-  }, [questions.length, sessionId, createAssessmentSession]);
+  }, [isResultsView, questions.length, sessionId, createAssessmentSession]);
 
   const question = questions[currentQuestion];
 
@@ -239,11 +287,19 @@ function Assessment() {
 
   return (
     <main className="assessment-page">
-      <header className="assessment-header">
+      <header className="assessment-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div className="assessment-brand">
           <img src={logo} alt="ACES Logo" />
           <h1>ALS Career System Evaluator</h1>
         </div>
+        <button
+          type="button"
+          onClick={() => navigate("/student")}
+          className="flex items-center gap-2 rounded-full bg-[#176444] px-4 py-2 text-xs font-medium text-white hover:bg-[#135338] transition-colors cursor-pointer"
+        >
+          <Home className="h-4 w-4 shrink-0" />
+          <span>Home</span>
+        </button>
       </header>
 
       {loading && (
@@ -308,11 +364,12 @@ function Assessment() {
             <section className="assessment-progress-card">
               <div className="assessment-categories-grid">
                 {[
-                  { code: "INTEREST", label: "Interest & Preference" },
-                  { code: "SKILLS", label: "Skills & Abilities" },
-                  { code: "EDUCATION", label: "Educational Preparation" },
-                  { code: "EXPERIENCE", label: "Experience & Exposure" },
-                  { code: "READINESS", label: "Goal & Readiness" },
+                  { code: "R", label: "R – Realistic" },
+                  { code: "I", label: "I – Investigative" },
+                  { code: "A", label: "A – Artistic" },
+                  { code: "S", label: "S – Social" },
+                  { code: "E", label: "E – Enterprising" },
+                  { code: "C", label: "C – Conventional" },
                 ].map((dimension, idx) => {
                   const dimensionQuestions = questions.filter(
                     (item) => item.dimension_code === dimension.code
@@ -388,20 +445,22 @@ function Assessment() {
                   {[...(question.options ?? [])]
                     .sort((a, b) => {
                       const rank = (opt) => {
-                        const l = (opt.option_label || "").toLowerCase();
-                        if (l.includes("strongly agree") || l.includes("extensive")) return 0;
-                        if ((l.includes("agree") && !l.includes("disagree")) || l.includes("regular participation")) return 1;
-                        if ((l.includes("disagree") && !l.includes("strongly")) || l.includes("occasional participation")) return 2;
-                        if (l.includes("strongly disagree") || l.includes("observed")) return 3;
-                        if (l.includes("neutral") || l.includes("no exposure")) return 4;
+                        const l = (opt.option_label || "").toLowerCase().trim();
+                        if (l === "strongly like" || l.includes("strongly agree") || l.includes("extensive")) return 0;
+                        if (l === "like" || (l.includes("agree") && !l.includes("disagree")) || l.includes("regular participation")) return 1;
+                        if (l === "dislike" || (l.includes("disagree") && !l.includes("strongly")) || l.includes("occasional participation")) return 2;
+                        if (l === "strongly dislike" || l.includes("strongly disagree") || l.includes("observed")) return 3;
+                        if (l === "unsure" || l.includes("neutral") || l.includes("no exposure")) return 4;
                         return 5;
                       };
                       return rank(a) - rank(b);
                     })
                     .map((option, optIdx) => {
                     const isSelected = selectedAnswer === option.id;
-                    const labelLower = (option.option_label || "").toLowerCase();
+                    const labelLower = (option.option_label || "").toLowerCase().trim();
                     const isAgreement =
+                      labelLower === "strongly like" ||
+                      labelLower === "like" ||
                       labelLower.includes("strongly agree") ||
                       (labelLower.includes("agree") && !labelLower.includes("disagree")) ||
                       labelLower.includes("extensive") ||
@@ -409,6 +468,8 @@ function Assessment() {
                       optIdx === 0 ||
                       optIdx === 1;
                     const isDisagreement =
+                      labelLower === "strongly dislike" ||
+                      labelLower === "dislike" ||
                       labelLower.includes("strongly disagree") ||
                       labelLower.includes("disagree") ||
                       labelLower.includes("occasional participation") ||
@@ -641,6 +702,261 @@ function Assessment() {
             { code: "SKILLUP", name: "SkillUp Path" },
             { code: "CAREERPATH", name: "CareerPath" },
           ];
+
+          if (result.riasec_profile) {
+            const riasecLabels = {
+              R: "Realistic",
+              I: "Investigative",
+              A: "Artistic",
+              S: "Social",
+              E: "Enterprising",
+              C: "Conventional",
+            };
+            const topThreeCodes = result.riasec_profile
+              .split("-")
+              .map((code) => code.trim())
+              .filter(Boolean);
+            const riasecOrder = ["R", "I", "A", "S", "E", "C"];
+            const riasecRows = riasecOrder.map((code) => {
+              const found = dimensionScores.find((item) => item.dimension_code === code);
+              return {
+                code,
+                name: riasecLabels[code] ?? code,
+                rawScore: Number(found?.raw_score ?? 0),
+                weightedScore: Number(found?.weighted_score ?? 0),
+                topRank: topThreeCodes.indexOf(code),
+              };
+            });
+
+            return (
+              <section className="results-container">
+                <div className="results-grid">
+                  <article className="results-primary-card">
+                    <span className="results-primary-label">
+                      RIASEC CAREER PROFILE
+                    </span>
+                    <h3>{result.riasec_profile}</h3>
+                    <p className="mt-3 text-xs font-bold uppercase tracking-wider text-white">
+                      Top Three Career Interests
+                    </p>
+                    <ul className="mt-2 space-y-1 text-left text-sm font-semibold text-white">
+                      {topThreeCodes.map((code) => (
+                        <li key={code} className="flex items-center gap-2">
+                          <span aria-hidden="true">•</span>
+                          <span>{riasecLabels[code] ?? code}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p>
+                      Your three-letter Holland RIASEC interest profile has been
+                      calculated from your 30 assessment responses.
+                    </p>
+                  </article>
+
+                  <article className="results-score-summary-card">
+                    {topThreeCodes.map((code, idx) => {
+                      const row = riasecRows.find((r) => r.code === code);
+                      return (
+                        <div className="results-score-summary-item" key={code}>
+                          <span>
+                            #{idx + 1} {code} – {riasecLabels[code] ?? code}
+                          </span>
+                          <strong>{row ? `${row.rawScore} / 20` : "0 / 20"}</strong>
+                        </div>
+                      );
+                    })}
+                  </article>
+                </div>
+
+                <section className="results-ai-card">
+                  <div className="results-ai-heading">
+                    <div>
+                      <span className="assessment-eyebrow">PERSONALIZED CAREER GUIDANCE</span>
+                    </div>
+                    <span className={"results-ai-status " + (aiReady ? "is-ready" : "is-unavailable")}>
+                      {aiReady ? "Explanation ready" : "Profile Calculated"}
+                    </span>
+                  </div>
+                  <p className="results-ai-explanation">
+                    {aiReady
+                      ? aiContent.explanation
+                      : "Your RIASEC profile has been calculated successfully. Personalized career explanations are currently unavailable, but your deterministic career matches remain valid."}
+                  </p>
+                </section>
+
+                <section className="results-computation-section">
+                  <div className="results-section-heading">
+                    <span className="assessment-eyebrow">CAREER RECOMMENDATIONS</span>
+                    <h3>Your Top 5 Career Matches</h3>
+                    <p>
+                      Matched deterministically against O*NET occupations using your six
+                      RIASEC interest scores.
+                    </p>
+                  </div>
+
+                  {(() => {
+                    const topFive = (result.matched_occupations ?? []).slice(0, 5);
+                    const aiExplanationsByCode = new Map(
+                      (aiContent?.occupation_explanations ?? []).map((item) => [
+                        item.onet_soc_code,
+                        item,
+                      ])
+                    );
+
+                    if (topFive.length === 0) {
+                      return (
+                        <p className="results-system-note">
+                          No matched occupations are available for this evaluation yet.
+                        </p>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-4">
+                        {topFive.map((occ, idx) => {
+                          const aiMatch = aiExplanationsByCode.get(occ.onet_soc_code);
+                          const tasks = Array.isArray(occ.tasks) ? occ.tasks : [];
+
+                          return (
+                            <article
+                              key={occ.onet_soc_code}
+                              className="rounded-2xl border border-[#DCE0D5] bg-white p-5"
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#176444]">
+                                    #{idx + 1} · {occ.onet_soc_code}
+                                  </span>
+                                  <h4 className="mt-1 text-lg font-bold text-[#1A1A1A]">
+                                    {occ.title}
+                                  </h4>
+                                </div>
+                                <div className="rounded-full bg-[#edf5ef] px-3.5 py-1.5 text-xs font-bold text-[#176444]">
+                                  {Number(occ.similarity_score ?? 0).toFixed(2)}% Match
+                                </div>
+                              </div>
+
+                              {occ.description && (
+                                <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">
+                                  {occ.description}
+                                </p>
+                              )}
+
+                              {aiMatch && (
+                                <div className="mt-3 rounded-xl border border-[#E2E4DC] bg-[#F8F9F6] p-3.5">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#176444]">
+                                      Why This Matches Your Interests
+                                    </span>
+                                    {Array.isArray(aiMatch.strongest_dimensions) &&
+                                      aiMatch.strongest_dimensions.length > 0 && (
+                                        <span className="text-[11px] font-semibold text-[#374151]">
+                                          Strongest:{" "}
+                                          {aiMatch.strongest_dimensions.join(", ")}
+                                        </span>
+                                      )}
+                                  </div>
+                                  <p className="mt-1.5 text-xs leading-relaxed text-[#1A1A1A]">
+                                    {aiMatch.why_it_matches}
+                                  </p>
+                                </div>
+                              )}
+
+                              {tasks.length > 0 && (
+                                <div className="mt-3">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                                    Key Tasks
+                                  </span>
+                                  <ul className="mt-1.5 space-y-1 text-xs text-[#4B5563]">
+                                    {tasks.map((t) => (
+                                      <li key={t.task_id} className="flex items-start gap-2">
+                                        <span aria-hidden="true">•</span>
+                                        <span>{t.task}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+
+                              <div className="mt-4 flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      setSubmitting(true);
+                                      await api.post(
+                                        `/route-assessment/sessions/${sessionId}/select-occupation`,
+                                        { onet_soc_code: occ.onet_soc_code }
+                                      );
+                                      navigate("/roadmap");
+                                    } catch (err) {
+                                      setError(
+                                        err.response?.data?.message ||
+                                          "Unable to generate roadmap for this occupation."
+                                      );
+                                    } finally {
+                                      setSubmitting(false);
+                                    }
+                                  }}
+                                  disabled={submitting}
+                                  className="rounded-full bg-[#176444] px-4 py-2 text-xs font-semibold text-white hover:bg-[#135338] transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  {result.selected_onet_soc_code === occ.onet_soc_code
+                                    ? "View Selected Career Roadmap"
+                                    : "Select & Generate Roadmap"}
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </section>
+
+                <section className="results-computation-section">
+                  <div className="results-section-heading">
+                    <span className="assessment-eyebrow">RIASEC DIMENSION BREAKDOWN</span>
+                    <h3>Six-dimension interest scores</h3>
+                    <p>
+                      Each dimension is scored from 0 to 20 based on your five responses
+                      for that category. Your top three dimensions form your{" "}
+                      <strong>{result.riasec_profile}</strong> profile.
+                    </p>
+                  </div>
+
+                  <div className="results-computation-overview">
+                    {riasecRows.map((item) => (
+                      <article
+                        className={
+                          "results-computation-total-card" +
+                          (item.topRank !== -1 ? " border-[#176444]" : "")
+                        }
+                        key={item.code}
+                      >
+                        <span>
+                          {item.code} – {item.name}
+                          {item.topRank !== -1 ? ` (#${item.topRank + 1})` : ""}
+                        </span>
+                        <strong>{item.rawScore} / 20</strong>
+                        <small>{item.weightedScore.toFixed(0)}% of maximum</small>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <div className="results-actions">
+                  <button
+                    type="button"
+                    className="next-question-button"
+                    onClick={() => navigate("/roadmap")}
+                  >
+                    View my personalized roadmap
+                  </button>
+                </div>
+              </section>
+            );
+          }
 
           const recommendedScore =
             recommendedRoute?.code === "SKILLUP"

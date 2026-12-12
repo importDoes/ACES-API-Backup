@@ -54,11 +54,12 @@ class RegisterController extends Controller
                 ]);
 
                 // Create User Details
+                $computedAge = \Carbon\Carbon::parse($validated['birthdate'])->age;
                 $user->userDetails()->create([
                     'role_id' => $role->id,
                     'name' => $validated['name'],
                     'email' => $validated['email'],
-                    'age' => $validated['age'],
+                    'age' => $computedAge,
                     'gender' => $validated['gender'],
                     'address_id' => $address->id,
                     'birthdate' => $validated['birthdate'],

@@ -30,6 +30,15 @@ class RouteScoringService
 
     public function evaluate(int $sessionId): RouteEvaluation
     {
+        $hasRiasecQuestions = RouteAssessmentQuestion::whereIn('dimension_code', RiasecScoringService::DIMENSIONS)
+            ->where('is_active', true)
+            ->where('is_required', true)
+            ->exists();
+
+        if ($hasRiasecQuestions) {
+            return app(RiasecScoringService::class)->evaluate($sessionId);
+        }
+
         return DB::transaction(function () use ($sessionId) {
 
             $session = RouteAssessmentSession::with([
@@ -313,10 +322,10 @@ class RouteScoringService
                 );
             }
 
-            // Ensure every score follows the expected 1–5 scale.
+            // Ensure every score follows the expected 0–4 or 1–5 scale.
             $score = $response->option->score_value;
 
-            if ($score < 1 || $score > 5) {
+            if ($score < 0 || $score > 5) {
                 throw new \RuntimeException(
                     "Invalid score value for question ID {$question->id}."
                 );

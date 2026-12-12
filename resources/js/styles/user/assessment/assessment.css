@@ -123,16 +123,15 @@
 
 .assessment-question {
   max-width: 780px;
-  height: 140px;
-  overflow-y: auto;
-  margin: 22px 0 20px;
+  min-height: 56px;
+  margin: 16px 0 14px;
   font-size: 31px;
   line-height: 1.4;
   font-weight: 500;
 }
 
 .assessment-instruction {
-  margin: 0 0 28px;
+  margin: 0 0 20px;
   color: #68766d;
   font-size: 16px;
 }
@@ -701,22 +700,29 @@
 /* --- Redesigned 6-Category Progress & 2-Column Option Cards --- */
 .assessment-categories-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 14px;
 }
 
 .assessment-category-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 8px;
   border-radius: 10px;
   border: 1px solid #d5ddd6;
   background: #ffffff;
   font-size: 11px;
   font-weight: 600;
   color: #4b5563;
+}
+
+.assessment-category-pill .category-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .assessment-category-pill .category-dot {
@@ -768,15 +774,19 @@
   border-color: #176444;
 }
 
-@media (max-width: 1024px) {
-  .assessment-categories-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 640px) {
   .assessment-categories-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .assessment-category-pill {
+    padding: 5px 4px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .assessment-category-pill .category-dot {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
   }
   .assessment-options {
     grid-template-columns: 1fr;

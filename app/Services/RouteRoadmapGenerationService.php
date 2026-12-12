@@ -81,4 +81,123 @@ class RouteRoadmapGenerationService
             return $roadmap->load('steps', 'roadmapTemplate.recommendationRoute');
         });
     }
+
+    public function generateForRiasec(RouteEvaluation $evaluation, string $onetSocCode): LearnerRoadmap
+    {
+        return DB::transaction(function () use ($evaluation, $onetSocCode) {
+            $evaluation = RouteEvaluation::query()
+                ->lockForUpdate()
+                ->findOrFail($evaluation->id);
+
+            if (!$evaluation->riasec_profile || $evaluation->evaluation_status !== 'completed') {
+                throw new \InvalidArgumentException(
+                    'A completed RIASEC evaluation is required before generating a career roadmap.'
+                );
+            }
+
+            $topFive = app(OccupationMatchingService::class)->match($evaluation, 5);
+            $matched = $topFive->firstWhere('onet_soc_code', $onetSocCode);
+
+            if (!$matched) {
+                throw new \InvalidArgumentException(
+                    'The selected occupation is not among your Top 5 career matches for this evaluation.'
+                );
+            }
+
+            $existingRoadmap = LearnerRoadmap::where('route_evaluation_id', $evaluation->id)
+                ->with('steps')
+                ->first();
+
+            if ($existingRoadmap && $evaluation->selected_onet_soc_code === $onetSocCode) {
+                return $existingRoadmap;
+            }
+
+            $evaluation->update(['selected_onet_soc_code' => $onetSocCode]);
+
+            $template = RoadmapTemplate::query()
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->first();
+
+            if (!$template) {
+                throw new RuntimeException('No active roadmap template exists.');
+            }
+
+            if ($existingRoadmap) {
+                $existingRoadmap->steps()->delete();
+                $roadmap = $existingRoadmap;
+                $roadmap->update([
+                    'roadmap_template_id' => $template->id,
+                    'status' => 'active',
+                ]);
+            } else {
+                $roadmap = LearnerRoadmap::create([
+                    'evaluation_id' => null,
+                    'route_evaluation_id' => $evaluation->id,
+                    'roadmap_template_id' => $template->id,
+                    'status' => 'active',
+                    'started_at' => now()->toDateString(),
+                ]);
+            }
+
+            $tasks = collect($matched['tasks'] ?? [])
+                ->take(3)
+                ->pluck('task')
+                ->filter()
+                ->values();
+
+            $taskSummary = $tasks->isNotEmpty()
+                ? 'Focus on core tasks such as: ' . $tasks->implode('; ') . '.'
+                : 'Review the core responsibilities and daily tasks of this occupation.';
+
+            $steps = [
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 1,
+                    'title' => "Explore {$matched['title']} ({$onetSocCode})",
+                    'description' => $matched['description'] ?: "Review the overview and work context for {$matched['title']}.",
+                    'status' => 'pending',
+                ],
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 2,
+                    'title' => "Connect Your {$evaluation->riasec_profile} Interests",
+                    'description' => "Reflect on how your {$evaluation->riasec_profile} RIASEC profile aligns with {$matched['title']} ({$matched['similarity_score']}% match).",
+                    'status' => 'pending',
+                ],
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 3,
+                    'title' => 'Study Core Occupational Tasks',
+                    'description' => $taskSummary,
+                    'status' => 'pending',
+                ],
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 4,
+                    'title' => 'Build Foundational Skills & Competencies',
+                    'description' => "Identify practical skills and learning activities that support the core tasks of {$matched['title']}.",
+                    'status' => 'pending',
+                ],
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 5,
+                    'title' => 'Prepare Career & Portfolio Documents',
+                    'description' => "Prepare a resume or skills portfolio highlighting strengths relevant to {$matched['title']}.",
+                    'status' => 'pending',
+                ],
+                [
+                    'roadmap_step_id' => null,
+                    'step_number' => 6,
+                    'title' => 'Track Readiness & Next Steps',
+                    'description' => 'Review your completed preparation steps and discuss your career plan with guidance personnel.',
+                    'status' => 'pending',
+                ],
+            ];
+
+            $roadmap->steps()->createMany($steps);
+
+            return $roadmap->load('steps', 'routeEvaluation.aiContent');
+        });
+    }
 }

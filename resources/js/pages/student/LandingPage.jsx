@@ -84,7 +84,7 @@ export default function LandingPage() {
 
     return (
         <div className="flex min-h-screen flex-col bg-[#F3F4EF]">
-            <StudentHeader title="ALS Career Evaluator System" showBadge />
+            <StudentHeader title="ALS Career Evaluator System" showBadge showLogout />
 
             <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-5 sm:px-8 lg:px-10 lg:py-5">
                 {/* Main 2-Column Welcome Card */}
@@ -139,6 +139,12 @@ export default function LandingPage() {
                                     className="rounded-full bg-[#F1D65C] px-6 py-3.5 text-sm font-bold text-[#18231D] transition-colors hover:bg-[#ebd04f]"
                                 >
                                     Start Assessment
+                                </Link>
+                                <Link
+                                    to="/roadmap"
+                                    className="rounded-full border border-[#176444] bg-white px-6 py-3.5 text-sm font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
+                                >
+                                    View My Personalized Roadmap
                                 </Link>
                             </div>
                         </div>
