@@ -5,12 +5,12 @@ import StudentHeader from '../../components/StudentHeader';
 import api from '../../services/api';
 
 const EVALUATION_AREAS = [
-    'RIASEC Vocational Interest',
-    'Skills & Competencies',
-    'Academic Background',
-    'Personal Circumstances',
-    'Career Values',
-    'Career Decision Readiness',
+    'Realistic (R)',
+    'Investigative (I)',
+    'Artistic (A)',
+    'Social (S)',
+    'Enterprising (E)',
+    'Conventional (C)',
 ];
 
 const FEATURE_CARDS = [
@@ -136,13 +136,13 @@ export default function LandingPage() {
                             <div className="flex flex-wrap items-center gap-4">
                                 <Link
                                     to="/assessment"
-                                    className="rounded-full bg-[#F1D65C] px-6 py-3.5 text-sm font-bold text-[#18231D] transition-colors hover:bg-[#ebd04f]"
+                                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#F1D65C] px-6 text-xs font-bold text-[#18231D] transition-colors hover:bg-[#ebd04f]"
                                 >
                                     Start Assessment
                                 </Link>
                                 <Link
                                     to="/roadmap"
-                                    className="rounded-full border border-[#176444] bg-white px-6 py-3.5 text-sm font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
+                                    className="inline-flex h-11 items-center justify-center rounded-full border border-[#176444] bg-white px-6 text-xs font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
                                 >
                                     View My Personalized Roadmap
                                 </Link>

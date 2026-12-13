@@ -45,12 +45,12 @@ class RegisterRequest extends FormRequest
                 'unique:user_details,email',
             ],
 
-            'age' => ['required', 'integer', 'min:18'],
+            'age' => ['nullable', 'integer', 'min:12'],
             'gender' => ['required', 'string', 'max:50'],
             'birthdate' => [
                 'required',
                 'date',
-                'before_or_equal:' . now()->subYears(18)->toDateString(),
+                'before_or_equal:' . now()->subYears(12)->toDateString(),
             ],
 
             // Address Information
@@ -81,8 +81,8 @@ class RegisterRequest extends FormRequest
             'lrn.digits' => 'LRN must contain exactly 12 digits.',
             'email.required' => 'Email address is required.',
             'email.email' => 'Please enter a valid email address.',
-            'birthdate.before_or_equal' => 'Student must be at least 18 years old to register.',
-            'age.min' => 'Student must be at least 18 years old to register.',
+            'birthdate.before_or_equal' => 'Student must be at least 12 years old to register.',
+            'age.min' => 'Student must be at least 12 years old to register.',
             'address.zip_code.regex' => 'ZIP Code must contain exactly 4 digits (numbers only).',
         ];
     }

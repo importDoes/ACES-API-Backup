@@ -442,8 +442,8 @@ export default function AdminRegistrationPage() {
                 return 'Please enter a valid birthdate (MM/DD/YYYY).';
             }
             const computedAge = Number(calculateAgeFromBirthdate(value));
-            if (computedAge < 18) {
-                return 'Student must be at least 18 years old to register.';
+            if (computedAge < 12) {
+                return 'Student must be at least 12 years old to register.';
             }
         }
         if (field === 'zipCode') {
@@ -846,20 +846,7 @@ export default function AdminRegistrationPage() {
                             </div>
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div>
-                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Age
-                                </label>
-                                <input
-                                    type="number"
-                                    min="18"
-                                    readOnly
-                                    value={form.age}
-                                    tabIndex={-1}
-                                    className="w-full cursor-not-allowed rounded-lg border border-[#DCE0D5] bg-[#F3F4EF] px-3.5 py-2 text-xs font-medium text-[#4B5563] focus:outline-none"
-                                />
-                            </div>
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
                                     Contact Number

@@ -15,12 +15,14 @@ function Assessment() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [pageView, setPageView] = useState("questions");
   const [editedQuestion, setEditedQuestion] = useState(0);
+  const [isEditingFromReview, setIsEditingFromReview] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [sessionId, setSessionId] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(false);
+  const [selectedCareerModal, setSelectedCareerModal] = useState(null);
   const [sessionError, setSessionError] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -189,6 +191,12 @@ function Assessment() {
   const handleNext = () => {
     if (!selectedAnswer) return;
 
+    if (isEditingFromReview) {
+      setIsEditingFromReview(false);
+      setPageView("review");
+      return;
+    }
+
     if (currentQuestion < questions.length - 1) {
       setCurrentQuestion((previous) => previous + 1);
     } else {
@@ -209,6 +217,7 @@ function Assessment() {
   };
 
   const handleEditAnswer = (index) => {
+    setIsEditingFromReview(true);
     setCurrentQuestion(index);
     setPageView("questions");
   };
@@ -431,7 +440,9 @@ function Assessment() {
                     onClick={handleNext}
                     disabled={!selectedAnswer}
                   >
-                    {currentQuestion === questions.length - 1
+                    {isEditingFromReview
+                      ? "Save & Return to Review"
+                      : currentQuestion === questions.length - 1
                       ? "Finish"
                       : "Next question"}
                   </button>
@@ -812,63 +823,133 @@ function Assessment() {
                     }
 
                     return (
-                      <div className="space-y-4">
-                        {topFive.map((occ, idx) => {
-                          const aiMatch = aiExplanationsByCode.get(occ.onet_soc_code);
-                          const tasks = Array.isArray(occ.tasks) ? occ.tasks : [];
+                      <>
+                        <div className="space-y-3">
+                          {topFive.map((occ, idx) => {
+                            const aiMatch = aiExplanationsByCode.get(occ.onet_soc_code);
+                            const tasks = Array.isArray(occ.tasks) ? occ.tasks : [];
 
-                          return (
-                            <article
-                              key={occ.onet_soc_code}
-                              className="rounded-2xl border border-[#DCE0D5] bg-white p-5"
-                            >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
+                            return (
+                              <article
+                                key={occ.onet_soc_code}
+                                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DCE0D5] bg-white p-5"
+                              >
+                                <div className="min-w-0 flex-1">
                                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#176444]">
                                     #{idx + 1} · {occ.onet_soc_code}
                                   </span>
-                                  <h4 className="mt-1 text-lg font-bold text-[#1A1A1A]">
+                                  <h4 className="mt-1 text-base font-bold text-[#1A1A1A]">
                                     {occ.title}
                                   </h4>
                                 </div>
-                                <div className="rounded-full bg-[#edf5ef] px-3.5 py-1.5 text-xs font-bold text-[#176444]">
-                                  {Number(occ.similarity_score ?? 0).toFixed(2)}% Match
+
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <span className="rounded-full bg-[#edf5ef] px-3.5 py-1.5 text-xs font-bold text-[#176444]">
+                                    {Number(occ.similarity_score ?? 0).toFixed(2)}% Match
+                                  </span>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedCareerModal({
+                                        occ,
+                                        rank: idx + 1,
+                                        aiMatch,
+                                        tasks,
+                                      })
+                                    }
+                                    className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE0D5] bg-white px-4 text-xs font-semibold text-[#1A1A1A] hover:border-[#176444] hover:text-[#176444] transition-colors cursor-pointer"
+                                  >
+                                    View Details
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        setSubmitting(true);
+                                        await api.post(
+                                          `/route-assessment/sessions/${sessionId}/select-occupation`,
+                                          { onet_soc_code: occ.onet_soc_code }
+                                        );
+                                        navigate("/roadmap");
+                                      } catch (err) {
+                                        setError(
+                                          err.response?.data?.message ||
+                                            "Unable to generate roadmap for this occupation."
+                                        );
+                                      } finally {
+                                        setSubmitting(false);
+                                      }
+                                    }}
+                                    disabled={submitting}
+                                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#176444] px-4 text-xs font-semibold text-white hover:bg-[#135338] transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {result.selected_onet_soc_code === occ.onet_soc_code
+                                      ? "View Selected Career Roadmap"
+                                      : "Select & Generate Roadmap"}
+                                  </button>
                                 </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+
+                        {selectedCareerModal && (
+                          <div
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Career Match Details"
+                          >
+                            <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE0D5] bg-white p-6 shadow-xl">
+                              <div className="flex items-start justify-between gap-4">
+                                <div>
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#176444]">
+                                    #{selectedCareerModal.rank} · {selectedCareerModal.occ.onet_soc_code}
+                                  </span>
+                                  <h4 className="mt-1 text-xl font-bold text-[#1A1A1A]">
+                                    {selectedCareerModal.occ.title}
+                                  </h4>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-[#edf5ef] px-3.5 py-1.5 text-xs font-bold text-[#176444]">
+                                  {Number(selectedCareerModal.occ.similarity_score ?? 0).toFixed(2)}% Match
+                                </span>
                               </div>
 
-                              {occ.description && (
-                                <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">
-                                  {occ.description}
+                              {selectedCareerModal.occ.description && (
+                                <p className="mt-3 text-xs leading-relaxed text-[#4B5563]">
+                                  {selectedCareerModal.occ.description}
                                 </p>
                               )}
 
-                              {aiMatch && (
-                                <div className="mt-3 rounded-xl border border-[#E2E4DC] bg-[#F8F9F6] p-3.5">
+                              {selectedCareerModal.aiMatch && (
+                                <div className="mt-4 rounded-xl border border-[#E2E4DC] bg-[#F8F9F6] p-4">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#176444]">
                                       Why This Matches Your Interests
                                     </span>
-                                    {Array.isArray(aiMatch.strongest_dimensions) &&
-                                      aiMatch.strongest_dimensions.length > 0 && (
+                                    {Array.isArray(selectedCareerModal.aiMatch.strongest_dimensions) &&
+                                      selectedCareerModal.aiMatch.strongest_dimensions.length > 0 && (
                                         <span className="text-[11px] font-semibold text-[#374151]">
                                           Strongest:{" "}
-                                          {aiMatch.strongest_dimensions.join(", ")}
+                                          {selectedCareerModal.aiMatch.strongest_dimensions.join(", ")}
                                         </span>
                                       )}
                                   </div>
                                   <p className="mt-1.5 text-xs leading-relaxed text-[#1A1A1A]">
-                                    {aiMatch.why_it_matches}
+                                    {selectedCareerModal.aiMatch.why_it_matches}
                                   </p>
                                 </div>
                               )}
 
-                              {tasks.length > 0 && (
-                                <div className="mt-3">
+                              {selectedCareerModal.tasks.length > 0 && (
+                                <div className="mt-4">
                                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                                     Key Tasks
                                   </span>
-                                  <ul className="mt-1.5 space-y-1 text-xs text-[#4B5563]">
-                                    {tasks.map((t) => (
+                                  <ul className="mt-1.5 space-y-1.5 text-xs text-[#4B5563]">
+                                    {selectedCareerModal.tasks.map((t) => (
                                       <li key={t.task_id} className="flex items-start gap-2">
                                         <span aria-hidden="true">•</span>
                                         <span>{t.task}</span>
@@ -878,74 +959,59 @@ function Assessment() {
                                 </div>
                               )}
 
-                              <div className="mt-4 flex justify-end">
+                              <div className="mt-6 flex justify-end gap-3 border-t border-[#E5E7EB] pt-4">
                                 <button
                                   type="button"
-                                  onClick={async () => {
-                                    try {
-                                      setSubmitting(true);
-                                      await api.post(
-                                        `/route-assessment/sessions/${sessionId}/select-occupation`,
-                                        { onet_soc_code: occ.onet_soc_code }
-                                      );
-                                      navigate("/roadmap");
-                                    } catch (err) {
-                                      setError(
-                                        err.response?.data?.message ||
-                                          "Unable to generate roadmap for this occupation."
-                                      );
-                                    } finally {
-                                      setSubmitting(false);
-                                    }
-                                  }}
-                                  disabled={submitting}
-                                  className="rounded-full bg-[#176444] px-4 py-2 text-xs font-semibold text-white hover:bg-[#135338] transition-colors cursor-pointer disabled:opacity-50"
+                                  onClick={() => setSelectedCareerModal(null)}
+                                  className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE0D5] bg-white px-5 text-xs font-semibold text-[#1A1A1A] hover:bg-[#F3F4EF] transition-colors cursor-pointer"
                                 >
-                                  {result.selected_onet_soc_code === occ.onet_soc_code
-                                    ? "View Selected Career Roadmap"
-                                    : "Select & Generate Roadmap"}
+                                  Close
                                 </button>
                               </div>
-                            </article>
-                          );
-                        })}
-                      </div>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     );
                   })()}
                 </section>
 
-                <section className="results-computation-section">
-                  <div className="results-section-heading">
+                <section className="results-computation-section mt-8">
+                  <div className="results-section-heading mb-6 space-y-2">
                     <span className="assessment-eyebrow">RIASEC DIMENSION BREAKDOWN</span>
                     <h3>Six-dimension interest scores</h3>
-                    <p>
+                    <p className="text-sm leading-relaxed text-[#4B5563]">
                       Each dimension is scored from 0 to 20 based on your five responses
                       for that category. Your top three dimensions form your{" "}
                       <strong>{result.riasec_profile}</strong> profile.
                     </p>
                   </div>
 
-                  <div className="results-computation-overview">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {riasecRows.map((item) => (
                       <article
                         className={
-                          "results-computation-total-card" +
-                          (item.topRank !== -1 ? " border-[#176444]" : "")
+                          "flex h-full flex-col justify-between gap-2 rounded-2xl border bg-white p-5" +
+                          (item.topRank !== -1 ? " border-[#176444]" : " border-[#DCE0D5]")
                         }
                         key={item.code}
                       >
-                        <span>
+                        <span className="text-xs font-semibold text-[#4B5563]">
                           {item.code} – {item.name}
                           {item.topRank !== -1 ? ` (#${item.topRank + 1})` : ""}
                         </span>
-                        <strong>{item.rawScore} / 20</strong>
-                        <small>{item.weightedScore.toFixed(0)}% of maximum</small>
+                        <strong className="text-2xl font-bold text-[#1A1A1A]">
+                          {item.rawScore} / 20
+                        </strong>
+                        <small className="text-xs font-medium text-[#6B7280]">
+                          {item.weightedScore.toFixed(0)}% of maximum
+                        </small>
                       </article>
                     ))}
                   </div>
                 </section>
 
-                <div className="results-actions">
+                <div className="results-actions mt-8">
                   <button
                     type="button"
                     className="next-question-button"

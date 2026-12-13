@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 // import axios from "axios";
 import api from "../../services/api";
@@ -9,6 +9,41 @@ import "../../styles/auth/login.css";
 
 function Login() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem("aces_access_token");
+    if (!token) return;
+
+    let active = true;
+    api
+      .get("/auth/me")
+      .then((res) => {
+        if (!active) return;
+        const roleSlug = res.data?.data?.user_details?.role?.slug;
+        const staffRoles = [
+          "superadmin",
+          "admin",
+          "guidance",
+          "als_coordinator",
+          "teacher",
+          "principal",
+        ];
+        if (staffRoles.includes(roleSlug)) {
+          navigate("/admin", { replace: true });
+        } else if (roleSlug === "student") {
+          navigate("/student", { replace: true });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          localStorage.removeItem("aces_access_token");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const [lrn, setLrn] = useState("");
   const [password, setPassword] = useState("");
