@@ -40,5 +40,5 @@ RUN chown -R www-data:www-data storage bootstrap/cache \
 
 EXPOSE 80
 
-# Bind Apache to Render's assigned PORT (default 80) on 0.0.0.0
-CMD ["sh", "-c", "PORT=${PORT:-80}; sed -i \"s/Listen 80/Listen ${PORT}/\" /etc/apache2/ports.conf; sed -i \"s/:80>/:${PORT}>/\" /etc/apache2/sites-available/000-default.conf; apache2-foreground"]
+# Run safe database initialization, then bind Apache to Render's assigned PORT (default 80) on 0.0.0.0
+CMD ["bash", "-lc", "set -euo pipefail; bash scripts/render-pre-deploy.sh; PORT=${PORT:-80}; sed -i \"s/Listen 80/Listen ${PORT}/\" /etc/apache2/ports.conf; sed -i \"s/:80>/:${PORT}>/\" /etc/apache2/sites-available/000-default.conf; exec apache2-foreground"]
