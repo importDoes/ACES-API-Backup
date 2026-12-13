@@ -42,3 +42,7 @@ docker-data/
 # Environment files
 .env.*
 !.env.example
+
+# Track O*NET reference datasets for Render deployment
+!storage/app/onet/
+!storage/app/onet/*.csv
