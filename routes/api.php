@@ -275,4 +275,10 @@ Route::middleware('auth:api')
             Controllers\Api\Assessment\RouteAssessmentController::class,
             'result'
         ]);
+
+        // Select a matched RIASEC occupation and generate its roadmap.
+        Route::post('/sessions/{session}/select-occupation', [
+            Controllers\Api\Assessment\RouteAssessmentController::class,
+            'selectOccupation'
+        ]);
     });

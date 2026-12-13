@@ -9,237 +9,121 @@ class RouteAssessmentQuestionSeeder extends Seeder
 {
     public function run(): void
     {
-        $agreementOptions = [
-            1 => 'Strongly Disagree',
-            2 => 'Disagree',
-            3 => 'Neutral',
-            4 => 'Agree',
-            5 => 'Strongly Agree',
-        ];
-
-        $experienceOptions = [
-            1 => 'No Exposure',
-            2 => 'Observed or Informal Exposure',
-            3 => 'Occasional Participation',
-            4 => 'Regular Participation or Related Training',
-            5 => 'Extensive or Multiple Experiences',
+        $riasecOptions = [
+            0 => 'Strongly Dislike',
+            1 => 'Dislike',
+            2 => 'Unsure',
+            3 => 'Like',
+            4 => 'Strongly Like',
         ];
 
         $questions = [
-            // SKILLUP PATH
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'INTEREST',
-                'type' => 'agreement',
-                'text' => 'I am interested in learning practical skills through hands-on technical or vocational training.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'INTEREST',
-                'type' => 'agreement',
-                'text' => 'I prefer learning activities that involve practical tasks, demonstrations, and actual work applications.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'SKILLS',
-                'type' => 'agreement',
-                'text' => 'I can perform or develop practical tasks that are relevant to a technical-vocational field.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'SKILLS',
-                'type' => 'agreement',
-                'text' => 'I am willing and able to practice repeatedly to improve my technical or occupational skills.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'EDUCATION',
-                'type' => 'agreement',
-                'text' => 'My current educational background provides a foundation for pursuing technical-vocational training.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'EDUCATION',
-                'type' => 'agreement',
-                'text' => 'I am willing to complete any additional learning or educational preparation required for my chosen training program.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'EXPERIENCE',
-                'type' => 'experience',
-                'text' => 'I have experience performing practical tasks related to a technical-vocational skill or trade.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'EXPERIENCE',
-                'type' => 'experience',
-                'text' => 'I have participated in workshops, demonstrations, training, or activities involving hands-on skills.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'READINESS',
-                'type' => 'agreement',
-                'text' => 'I have a clear idea of the technical or vocational skills I want to develop.',
-            ],
-            [
-                'route' => 'SKILLUP',
-                'dimension' => 'READINESS',
-                'type' => 'agreement',
-                'text' => 'I am prepared to dedicate time and effort to completing a technical-vocational training program.',
-            ],
-
-            // CAREERPATH
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'INTEREST',
-                'type' => 'agreement',
-                'text' => 'I am interested in pursuing work or self-employment opportunities related to my preferred occupational field.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'INTEREST',
-                'type' => 'agreement',
-                'text' => 'I prefer opportunities where I can apply my interests and abilities to actual work responsibilities.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'SKILLS',
-                'type' => 'agreement',
-                'text' => 'I can identify skills that I can apply to a job, occupation, or self-employment activity.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'SKILLS',
-                'type' => 'agreement',
-                'text' => 'I can communicate, cooperate, and solve problems in situations related to work or business activities.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'EDUCATION',
-                'type' => 'agreement',
-                'text' => 'My educational background provides a foundation for pursuing my preferred occupational opportunity.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'EDUCATION',
-                'type' => 'agreement',
-                'text' => 'I am willing to pursue additional education, training, or credentials when required by an occupation.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'EXPERIENCE',
-                'type' => 'experience',
-                'text' => 'I have experience performing tasks related to a job, occupation, or income-generating activity.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'EXPERIENCE',
-                'type' => 'experience',
-                'text' => 'I have participated in work immersion, employment, volunteering, business activities, or other relevant experiences.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'READINESS',
-                'type' => 'agreement',
-                'text' => 'I have identified an occupation, employment opportunity, or self-employment activity that I want to pursue.',
-            ],
-            [
-                'route' => 'CAREERPATH',
-                'dimension' => 'READINESS',
-                'type' => 'agreement',
-                'text' => 'I am prepared to take practical steps toward pursuing employment or developing a self-employment opportunity.',
-            ],
+            ['order' => 1, 'category' => 'R', 'text' => 'Build kitchen cabinets'],
+            ['order' => 2, 'category' => 'I', 'text' => 'Develop a new medicine'],
+            ['order' => 3, 'category' => 'A', 'text' => 'Write books or plays'],
+            ['order' => 4, 'category' => 'S', 'text' => 'Help people with personal or emotional problems'],
+            ['order' => 5, 'category' => 'E', 'text' => 'Manage a department within a large company'],
+            ['order' => 6, 'category' => 'C', 'text' => 'Install software across computers on a large network'],
+            ['order' => 7, 'category' => 'R', 'text' => 'Repair household appliances'],
+            ['order' => 8, 'category' => 'I', 'text' => 'Study ways to reduce water pollution'],
+            ['order' => 9, 'category' => 'A', 'text' => 'Compose or arrange music'],
+            ['order' => 10, 'category' => 'S', 'text' => 'Give career guidance to people'],
+            ['order' => 11, 'category' => 'E', 'text' => 'Start your own business'],
+            ['order' => 12, 'category' => 'C', 'text' => 'Operate a calculator'],
+            ['order' => 13, 'category' => 'R', 'text' => 'Assemble electronic parts'],
+            ['order' => 14, 'category' => 'I', 'text' => 'Conduct chemical experiments'],
+            ['order' => 15, 'category' => 'A', 'text' => 'Create special effects for movies'],
+            ['order' => 16, 'category' => 'S', 'text' => 'Perform rehabilitation therapy'],
+            ['order' => 17, 'category' => 'E', 'text' => 'Negotiate business contracts'],
+            ['order' => 18, 'category' => 'C', 'text' => 'Keep shipping and receiving records'],
+            ['order' => 19, 'category' => 'R', 'text' => 'Drive a truck to deliver packages to offices and homes'],
+            ['order' => 20, 'category' => 'I', 'text' => 'Examine blood samples using a microscope'],
+            ['order' => 21, 'category' => 'A', 'text' => 'Paint sets for plays'],
+            ['order' => 22, 'category' => 'S', 'text' => 'Do volunteer work at a non-profit organization'],
+            ['order' => 23, 'category' => 'E', 'text' => 'Market a new line of clothing'],
+            ['order' => 24, 'category' => 'C', 'text' => 'Inventory supplies using a hand-held computer'],
+            ['order' => 25, 'category' => 'R', 'text' => 'Test the quality of parts before shipment'],
+            ['order' => 26, 'category' => 'I', 'text' => 'Develop a way to better predict the weather'],
+            ['order' => 27, 'category' => 'A', 'text' => 'Write scripts for movies or television shows'],
+            ['order' => 28, 'category' => 'S', 'text' => 'Teach a high-school class'],
+            ['order' => 29, 'category' => 'E', 'text' => 'Sell merchandise at a department store'],
+            ['order' => 30, 'category' => 'C', 'text' => 'Stamp, sort, and distribute mail for an organization'],
         ];
 
-        DB::transaction(function () use (
-            $questions,
-            $agreementOptions,
-            $experienceOptions
-        ) {
-            foreach ($questions as $index => $question) {
-                $route = DB::table('recommendation_routes')
-                    ->where('code', $question['route'])
-                    ->first();
+        $routeId = DB::table('recommendation_routes')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->value('id');
 
-                if (!$route) {
-                    throw new \RuntimeException(
-                        "Route {$question['route']} does not exist."
-                    );
-                }
+        if (!$routeId) {
+            throw new \RuntimeException(
+                'No active recommendation route found. Run RecommendationRouteSeeder first.'
+            );
+        }
 
-                $identity = [
-                    'recommendation_route_id' => $route->id,
-                    'dimension_code' => $question['dimension'],
-                    'question_text' => $question['text'],
-                ];
+        // Preserve existing assessment history by deactivating legacy questions
+        // instead of deleting them.
+        DB::table('route_assessment_questions')->update(['is_active' => false]);
 
-                $now = now();
+        $now = now();
 
-                $questionData = [
-                    'response_type' => $question['type'],
-                    'is_required' => true,
-                    'order_number' => $index + 1,
-                    'is_active' => true,
-                    'updated_at' => $now,
-                ];
+        foreach ($questions as $q) {
+            $existing = DB::table('route_assessment_questions')
+                ->where('order_number', $q['order'])
+                ->where('dimension_code', $q['category'])
+                ->where('question_text', $q['text'])
+                ->first();
 
-                $existingQuestion = DB::table('route_assessment_questions')
-                    ->where($identity)
-                    ->first();
-
-                if ($existingQuestion) {
-                    // Update existing metadata without changing its ID
-                    // or original creation timestamp.
-                    DB::table('route_assessment_questions')
-                        ->where('id', $existingQuestion->id)
-                        ->update($questionData);
-
-                    $questionId = $existingQuestion->id;
-                } else {
-                    // Insert only when the question does not exist.
-                    $questionId = DB::table('route_assessment_questions')
-                        ->insertGetId(array_merge(
-                            $identity,
-                            $questionData,
-                            ['created_at' => $now]
-                        ));
-                }
-
-                $options = $question['type'] === 'experience'
-                    ? $experienceOptions
-                    : $agreementOptions;
-
-                foreach ($options as $score => $label) {
-                    $optionIdentity = [
-                        'route_assessment_question_id' => $questionId,
-                        'score_value' => $score,
-                    ];
-
-                    $existingOption = DB::table('route_assessment_options')
-                        ->where($optionIdentity)
-                        ->first();
-
-                    $optionData = [
-                        'option_label' => $label,
-                        'order_number' => $score,
+            if ($existing) {
+                $questionId = $existing->id;
+                DB::table('route_assessment_questions')
+                    ->where('id', $questionId)
+                    ->update([
+                        'recommendation_route_id' => $routeId,
+                        'response_type' => 'agreement',
+                        'is_required' => true,
+                        'is_active' => true,
                         'updated_at' => $now,
-                    ];
+                    ]);
+            } else {
+                $questionId = DB::table('route_assessment_questions')->insertGetId([
+                    'recommendation_route_id' => $routeId,
+                    'dimension_code' => $q['category'],
+                    'question_text' => $q['text'],
+                    'response_type' => 'agreement',
+                    'is_required' => true,
+                    'order_number' => $q['order'],
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
 
-                    if ($existingOption) {
-                        // Preserve existing option ID and created_at.
-                        DB::table('route_assessment_options')
-                            ->where('id', $existingOption->id)
-                            ->update($optionData);
-                    } else {
-                        DB::table('route_assessment_options')
-                            ->insert(array_merge(
-                                $optionIdentity,
-                                $optionData,
-                                ['created_at' => $now]
-                            ));
-                    }
+            foreach ($riasecOptions as $scoreValue => $label) {
+                $existingOption = DB::table('route_assessment_options')
+                    ->where('route_assessment_question_id', $questionId)
+                    ->where('score_value', $scoreValue)
+                    ->first();
+
+                if ($existingOption) {
+                    DB::table('route_assessment_options')
+                        ->where('id', $existingOption->id)
+                        ->update([
+                            'option_label' => $label,
+                            'order_number' => $scoreValue + 1,
+                            'updated_at' => $now,
+                        ]);
+                } else {
+                    DB::table('route_assessment_options')->insert([
+                        'route_assessment_question_id' => $questionId,
+                        'option_label' => $label,
+                        'score_value' => $scoreValue,
+                        'order_number' => $scoreValue + 1,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
                 }
             }
-        });
+        }
     }
 }

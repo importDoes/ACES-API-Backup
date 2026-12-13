@@ -30,6 +30,81 @@ function formatMMDDYYYY(date) {
     return `${mm}/${dd}/${yyyy}`;
 }
 
+function calculateAgeFromBirthdate(birthdateStr) {
+    const birth = parseMMDDYYYY(birthdateStr);
+    if (!birth) return '';
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age--;
+    }
+    return age >= 0 ? String(age) : '0';
+}
+
+const PSGC_API_BASE = 'https://psgc.gitlab.io/api';
+const NCR_VALUE = '__NCR__';
+const OTHER_VALUE = '__OTHER__';
+
+// Reliable single-ZIP-code mapping (PHLPost).
+// Cities with multiple ZIP codes (e.g., Manila, Quezon City, Makati) are intentionally omitted
+// so users can enter their exact 4-digit ZIP code manually.
+const PH_SINGLE_ZIP_CODES = {
+    'city of mandaluyong': '1550',
+    'city of marikina': '1800',
+    'city of pasig': '1600',
+    'pateros': '1620',
+    'city of san juan': '1500',
+    'city of taguig': '1630',
+    'city of malabon': '1470',
+    'city of navotas': '1485',
+    'city of valenzuela': '1440',
+    'city of baguio': '2600',
+    'city of cebu': '6000',
+    'city of davao': '8000',
+    'city of iloilo': '5000',
+    'city of bacolod': '6100',
+    'city of cagayan de oro': '9000',
+    'city of zamboanga': '7000',
+    'city of antipolo': '1870',
+    'cainta': '1900',
+    'taytay': '1920',
+    'city of bacoor': '4102',
+    'city of imus': '4103',
+    'city of dasmarinas': '4114',
+    'city of calamba': '4027',
+    'city of santa rosa': '4026',
+    'city of san pablo': '4000',
+    'city of angeles': '2009',
+    'city of olongapo': '2200',
+    'batangas city': '4200',
+    'city of lipa': '4217',
+    'city of lucena': '4301',
+    'city of legazpi': '4500',
+    'city of tacloban': '6500',
+    'city of tagbilaran': '6300',
+    'city of dumaguete': '6200',
+    'city of puerto princesa': '5300',
+    'city of general santos': '9500',
+    'city of butuan': '8600',
+    'city of iligan': '9200',
+    'city of cotabato': '9600',
+    'tuguegarao city': '3500',
+    'city of dagupan': '2400',
+    'city of laoag': '2900',
+    'city of vigan': '2700',
+};
+
+function lookupPhilippineZipCode(cityName) {
+    if (!cityName) return '';
+    const normalized = cityName
+        .toLowerCase()
+        .replace(/ñ/g, 'n')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return PH_SINGLE_ZIP_CODES[normalized] || '';
+}
+
 function BirthdatePicker({ value, onChange }) {
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef(null);
@@ -231,7 +306,7 @@ export default function AdminRegistrationPage() {
         email: '',
         gender: 'Male',
         birthdate: '04/18/2007',
-        age: '18',
+        age: calculateAgeFromBirthdate('04/18/2007'),
         contactNumber: '',
         parentGuardianName: '',
         guardianContactNumber: '',
@@ -244,26 +319,252 @@ export default function AdminRegistrationPage() {
         password: 'Aces2026!Student',
     });
     const [created, setCreated] = useState(false);
+    const [createdAccount, setCreatedAccount] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
+    const [fieldErrors, setFieldErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
+
+    // PSGC cascading address state
+    const [provinces, setProvinces] = useState([]);
+    const [cities, setCities] = useState([]);
+    const [barangays, setBarangays] = useState([]);
+    const [loadingProvinces, setLoadingProvinces] = useState(false);
+    const [loadingCities, setLoadingCities] = useState(false);
+    const [loadingBarangays, setLoadingBarangays] = useState(false);
+    const [selectedProvinceCode, setSelectedProvinceCode] = useState('');
+    const [selectedCityCode, setSelectedCityCode] = useState('');
+    const [selectedBarangayCode, setSelectedBarangayCode] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        setLoadingProvinces(true);
+        fetch(`${PSGC_API_BASE}/provinces.json`)
+            .then((res) => res.json())
+            .then((data) => {
+                if (!active) return;
+                const sorted = Array.isArray(data)
+                    ? [...data].sort((a, b) => a.name.localeCompare(b.name))
+                    : [];
+                setProvinces(sorted);
+            })
+            .catch(() => {
+                if (active) setProvinces([]);
+            })
+            .finally(() => {
+                if (active) setLoadingProvinces(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!selectedProvinceCode || selectedProvinceCode === OTHER_VALUE) {
+            setCities([]);
+            return;
+        }
+        let active = true;
+        setLoadingCities(true);
+        const url =
+            selectedProvinceCode === NCR_VALUE
+                ? `${PSGC_API_BASE}/regions/130000000/cities-municipalities.json`
+                : `${PSGC_API_BASE}/provinces/${selectedProvinceCode}/cities-municipalities.json`;
+        fetch(url)
+            .then((res) => res.json())
+            .then((data) => {
+                if (!active) return;
+                const sorted = Array.isArray(data)
+                    ? [...data].sort((a, b) => a.name.localeCompare(b.name))
+                    : [];
+                setCities(sorted);
+            })
+            .catch(() => {
+                if (active) setCities([]);
+            })
+            .finally(() => {
+                if (active) setLoadingCities(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [selectedProvinceCode]);
+
+    useEffect(() => {
+        if (!selectedCityCode || selectedCityCode === OTHER_VALUE) {
+            setBarangays([]);
+            return;
+        }
+        let active = true;
+        setLoadingBarangays(true);
+        fetch(`${PSGC_API_BASE}/cities-municipalities/${selectedCityCode}/barangays.json`)
+            .then((res) => res.json())
+            .then((data) => {
+                if (!active) return;
+                const sorted = Array.isArray(data)
+                    ? [...data].sort((a, b) => a.name.localeCompare(b.name))
+                    : [];
+                setBarangays(sorted);
+            })
+            .catch(() => {
+                if (active) setBarangays([]);
+            })
+            .finally(() => {
+                if (active) setLoadingBarangays(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [selectedCityCode]);
 
     const fullName = [form.firstName, form.lastName, form.extension]
         .map((s) => s.trim())
         .filter(Boolean)
         .join(' ');
 
+    const validateField = (field, value) => {
+        if (field === 'lrn') {
+            if (!/^\d{12}$/.test(value)) {
+                return 'LRN must contain exactly 12 digits (numbers only).';
+            }
+        }
+        if (field === 'email') {
+            const trimmed = (value || '').trim();
+            if (!trimmed) {
+                return 'Email address is required.';
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+                return 'Please enter a valid email address.';
+            }
+        }
+        if (field === 'birthdate') {
+            if (!parseMMDDYYYY(value)) {
+                return 'Please enter a valid birthdate (MM/DD/YYYY).';
+            }
+            const computedAge = Number(calculateAgeFromBirthdate(value));
+            if (computedAge < 12) {
+                return 'Student must be at least 12 years old to register.';
+            }
+        }
+        if (field === 'zipCode') {
+            if (!/^\d{4}$/.test(value)) {
+                return 'ZIP Code must contain exactly 4 digits (numbers only).';
+            }
+        }
+        return '';
+    };
+
     const handleChange = (field) => (e) => {
+        let value = e.target.value;
+        if (field === 'lrn') {
+            value = value.replace(/\D/g, '').slice(0, 12);
+        } else if (field === 'zipCode') {
+            value = value.replace(/\D/g, '').slice(0, 4);
+        }
         setCreated(false);
-        setForm((prev) => ({ ...prev, [field]: e.target.value }));
+        setForm((prev) => ({ ...prev, [field]: value }));
+        if (field === 'lrn' || field === 'zipCode' || field === 'email') {
+            setFieldErrors((prev) => ({
+                ...prev,
+                [field]: value || field === 'email' ? validateField(field, value) : '',
+            }));
+        }
+    };
+
+    const handleProvinceSelect = (e) => {
+        const code = e.target.value;
+        setCreated(false);
+        setSelectedProvinceCode(code);
+        setSelectedCityCode('');
+        setSelectedBarangayCode('');
+        setCities([]);
+        setBarangays([]);
+
+        let provinceName = '';
+        if (code === NCR_VALUE) {
+            provinceName = 'Metro Manila (NCR)';
+        } else if (code && code !== OTHER_VALUE) {
+            const found = provinces.find((p) => p.code === code);
+            provinceName = found ? found.name : '';
+        }
+
+        setForm((prev) => ({
+            ...prev,
+            province: provinceName,
+            municipality: '',
+            barangay: '',
+            zipCode: '',
+        }));
+        setFieldErrors((prev) => ({ ...prev, zipCode: '' }));
+    };
+
+    const handleCitySelect = (e) => {
+        const code = e.target.value;
+        setCreated(false);
+        setSelectedCityCode(code);
+        setSelectedBarangayCode('');
+        setBarangays([]);
+
+        let cityName = '';
+        if (code && code !== OTHER_VALUE) {
+            const found = cities.find((c) => c.code === code);
+            cityName = found ? found.name : '';
+        }
+
+        const autoZip =
+            selectedProvinceCode !== OTHER_VALUE && code && code !== OTHER_VALUE
+                ? lookupPhilippineZipCode(cityName)
+                : '';
+
+        setForm((prev) => ({
+            ...prev,
+            municipality: cityName,
+            barangay: '',
+            zipCode: autoZip,
+        }));
+        setFieldErrors((prev) => ({ ...prev, zipCode: '' }));
+    };
+
+    const handleBarangaySelect = (e) => {
+        const code = e.target.value;
+        setCreated(false);
+        setSelectedBarangayCode(code);
+
+        let barangayName = '';
+        if (code && code !== OTHER_VALUE) {
+            const found = barangays.find((b) => b.code === code);
+            barangayName = found ? found.name : '';
+        }
+
+        setForm((prev) => ({
+            ...prev,
+            barangay: barangayName,
+        }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setSubmitting(true);
         setError(null);
+
+        const lrnError = validateField('lrn', form.lrn);
+        const emailError = validateField('email', form.email);
+        const birthdateError = validateField('birthdate', form.birthdate);
+        const zipError = validateField('zipCode', form.zipCode);
+        if (lrnError || emailError || birthdateError || zipError) {
+            setFieldErrors((prev) => ({
+                ...prev,
+                lrn: lrnError,
+                email: emailError,
+                birthdate: birthdateError,
+                zipCode: zipError,
+            }));
+            setError(lrnError || emailError || birthdateError || zipError);
+            return;
+        }
+
+        setSubmitting(true);
         try {
-            await api.post('/register', {
+            const response = await api.post('/register', {
                 lrn: form.lrn,
                 password: form.password,
                 password_confirmation: form.password,
@@ -282,6 +583,11 @@ export default function AdminRegistrationPage() {
                     province: form.province,
                     zip_code: form.zipCode,
                 },
+            });
+            const registeredUser = response.data?.data;
+            setCreatedAccount({
+                name: registeredUser?.user_details?.name || fullName || form.lrn,
+                lrn: registeredUser?.lrn || form.lrn,
             });
             setCreated(true);
             setForm((prev) => ({
@@ -425,22 +731,41 @@ export default function AdminRegistrationPage() {
                                 </label>
                                 <input
                                     type="text"
+                                    inputMode="numeric"
+                                    maxLength={12}
                                     value={form.lrn}
                                     onChange={handleChange('lrn')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    placeholder="12-digit LRN"
+                                    className={`w-full rounded-lg border bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A1A] focus:outline-none ${
+                                        fieldErrors.lrn
+                                            ? 'border-red-500 focus:border-red-500'
+                                            : 'border-[#DCE0D5] focus:border-[#176444]'
+                                    }`}
                                 />
+                                {fieldErrors.lrn && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.lrn}</p>
+                                )}
                             </div>
 
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Email (optional)
+                                    Email
                                 </label>
                                 <input
                                     type="email"
+                                    required
                                     value={form.email}
                                     onChange={handleChange('email')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    placeholder="student@example.com"
+                                    className={`w-full rounded-lg border bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:outline-none ${
+                                        fieldErrors.email
+                                            ? 'border-red-500 focus:border-red-500'
+                                            : 'border-[#DCE0D5] focus:border-[#176444]'
+                                    }`}
                                 />
+                                {fieldErrors.email && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.email}</p>
+                                )}
                             </div>
                         </div>
 
@@ -460,13 +785,27 @@ export default function AdminRegistrationPage() {
                                 </select>
                             </div>
 
-                            <BirthdatePicker
-                                value={form.birthdate}
-                                onChange={(val) => {
-                                    setCreated(false);
-                                    setForm((prev) => ({ ...prev, birthdate: val }));
-                                }}
-                            />
+                            <div>
+                                <BirthdatePicker
+                                    value={form.birthdate}
+                                    onChange={(val) => {
+                                        setCreated(false);
+                                        const computedAge = calculateAgeFromBirthdate(val);
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            birthdate: val,
+                                            age: computedAge,
+                                        }));
+                                        setFieldErrors((prev) => ({
+                                            ...prev,
+                                            birthdate: val ? validateField('birthdate', val) : 'Birthdate is required.',
+                                        }));
+                                    }}
+                                />
+                                {fieldErrors.birthdate && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.birthdate}</p>
+                                )}
+                            </div>
 
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
@@ -507,19 +846,7 @@ export default function AdminRegistrationPage() {
                             </div>
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div>
-                                <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Age
-                                </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={form.age}
-                                    onChange={handleChange('age')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
-                                />
-                            </div>
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
                                     Contact Number
@@ -558,48 +885,115 @@ export default function AdminRegistrationPage() {
                             </div>
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Street
+                                    Province
                                 </label>
-                                <input
-                                    type="text"
-                                    value={form.street}
-                                    onChange={handleChange('street')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
-                                />
+                                <select
+                                    value={selectedProvinceCode}
+                                    onChange={handleProvinceSelect}
+                                    disabled={loadingProvinces}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none disabled:bg-[#F3F4EF] disabled:text-[#6B7280]"
+                                >
+                                    <option value="">
+                                        {loadingProvinces ? 'Loading provinces...' : 'Select Province'}
+                                    </option>
+                                    <option value={NCR_VALUE}>Metro Manila / National Capital Region (NCR)</option>
+                                    {provinces.map((prov) => (
+                                        <option key={prov.code} value={prov.code}>
+                                            {prov.name}
+                                        </option>
+                                    ))}
+                                    <option value={OTHER_VALUE}>Other</option>
+                                </select>
+                                {selectedProvinceCode === OTHER_VALUE && (
+                                    <input
+                                        type="text"
+                                        value={form.province}
+                                        onChange={handleChange('province')}
+                                        placeholder="Enter province"
+                                        className="mt-2 w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    />
+                                )}
                             </div>
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Barangay
+                                    Municipality / City
                                 </label>
-                                <input
-                                    type="text"
-                                    value={form.barangay}
-                                    onChange={handleChange('barangay')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
-                                />
+                                <select
+                                    value={selectedCityCode}
+                                    onChange={handleCitySelect}
+                                    disabled={!selectedProvinceCode || loadingCities}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none disabled:bg-[#F3F4EF] disabled:text-[#6B7280]"
+                                >
+                                    <option value="">
+                                        {loadingCities
+                                            ? 'Loading cities/municipalities...'
+                                            : !selectedProvinceCode
+                                            ? 'Select Province first'
+                                            : 'Select City / Municipality'}
+                                    </option>
+                                    {cities.map((city) => (
+                                        <option key={city.code} value={city.code}>
+                                            {city.name}
+                                        </option>
+                                    ))}
+                                    {selectedProvinceCode && <option value={OTHER_VALUE}>Other</option>}
+                                </select>
+                                {selectedCityCode === OTHER_VALUE && (
+                                    <input
+                                        type="text"
+                                        value={form.municipality}
+                                        onChange={handleChange('municipality')}
+                                        placeholder="Enter city / municipality"
+                                        className="mt-2 w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    />
+                                )}
                             </div>
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Municipality / City
+                                    Barangay
                                 </label>
-                                <input
-                                    type="text"
-                                    value={form.municipality}
-                                    onChange={handleChange('municipality')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
-                                />
+                                <select
+                                    value={selectedBarangayCode}
+                                    onChange={handleBarangaySelect}
+                                    disabled={!selectedCityCode || loadingBarangays}
+                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none disabled:bg-[#F3F4EF] disabled:text-[#6B7280]"
+                                >
+                                    <option value="">
+                                        {loadingBarangays
+                                            ? 'Loading barangays...'
+                                            : !selectedCityCode
+                                            ? 'Select City / Municipality first'
+                                            : 'Select Barangay'}
+                                    </option>
+                                    {barangays.map((brgy) => (
+                                        <option key={brgy.code} value={brgy.code}>
+                                            {brgy.name}
+                                        </option>
+                                    ))}
+                                    {selectedCityCode && <option value={OTHER_VALUE}>Other</option>}
+                                </select>
+                                {selectedBarangayCode === OTHER_VALUE && (
+                                    <input
+                                        type="text"
+                                        value={form.barangay}
+                                        onChange={handleChange('barangay')}
+                                        placeholder="Enter barangay"
+                                        className="mt-2 w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    />
+                                )}
                             </div>
                             <div>
                                 <label className="mb-1.5 block text-[11px] font-medium text-[#4B5563]">
-                                    Province
+                                    Street
                                 </label>
                                 <input
                                     type="text"
-                                    value={form.province}
-                                    onChange={handleChange('province')}
+                                    value={form.street}
+                                    onChange={handleChange('street')}
+                                    placeholder="House No., Street Name"
                                     className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
                                 />
                             </div>
@@ -609,10 +1003,20 @@ export default function AdminRegistrationPage() {
                                 </label>
                                 <input
                                     type="text"
+                                    inputMode="numeric"
+                                    maxLength={4}
                                     value={form.zipCode}
                                     onChange={handleChange('zipCode')}
-                                    className="w-full rounded-lg border border-[#DCE0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                                    placeholder="4-digit ZIP Code"
+                                    className={`w-full rounded-lg border bg-white px-3.5 py-2 text-xs font-medium text-[#1A1A1A] focus:outline-none ${
+                                        fieldErrors.zipCode
+                                            ? 'border-red-500 focus:border-red-500'
+                                            : 'border-[#DCE0D5] focus:border-[#176444]'
+                                    }`}
                                 />
+                                {fieldErrors.zipCode && (
+                                    <p className="mt-1 text-[11px] text-red-600">{fieldErrors.zipCode}</p>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -682,11 +1086,11 @@ export default function AdminRegistrationPage() {
                             </div>
                         )}
 
-                        {created && (
+                        {created && createdAccount && (
                             <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#176444]">
                                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                                 <span>
-                                    Account created for <strong>{fullName}</strong> (LRN: {form.lrn}).
+                                    Created account for LRN: {createdAccount.lrn}
                                 </span>
                             </div>
                         )}

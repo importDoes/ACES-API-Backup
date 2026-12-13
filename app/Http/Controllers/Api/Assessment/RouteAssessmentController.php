@@ -9,6 +9,7 @@ use App\Models\RouteAssessmentSession;
 use App\Models\RouteAssessmentQuestion;
 use App\Models\RouteAssessmentResponse;
 use App\Models\RouteEvaluationAIContent;
+use App\Services\OccupationMatchingService;
 use App\Services\RouteScoringService;
 use App\Services\RouteRoadmapGenerationService;
 use App\Services\AI\AIRecommendationService;
@@ -296,39 +297,72 @@ class RouteAssessmentController extends Controller
                 ]);
             }
 
+            $matchedOccupations = $result->riasec_profile
+                ? app(OccupationMatchingService::class)->match($result)->all()
+                : null;
+
             // STEP 3: Generate AI-supported recommendation content.
             // AI must never modify deterministic scores or block the result.
-            if (
+            $shouldGenerateRiasecAi = (bool) (
+                $result->riasec_profile &&
+                $result->evaluation_status === 'completed'
+            );
+            $shouldGenerateLegacyAi = (bool) (
+                !$result->riasec_profile &&
                 $result->evaluation_status === 'recommended' &&
                 $result->recommended_route_id
-            ) {
+            );
+
+            if ($shouldGenerateRiasecAi || $shouldGenerateLegacyAi) {
                 try {
-                    // Refresh the evaluation to include the generated roadmap.
-                    $result->load([
-                        'recommendedRoute',
-                        'dimensionScores.recommendationRoute',
-                        'session.responses.question',
-                        'session.responses.option',
-                        'learnerRoadmap.steps',
-                        'learnerRoadmap.roadmapTemplate',
-                    ]);
+                    $result->loadMissing(['aiContent']);
 
-                    if ($result->learnerRoadmap) {
-                        $aiContent = $aiService->generate($result);
+                    $alreadyCompleted = $result->aiContent &&
+                        $result->aiContent->generation_status === 'completed';
 
-                        RouteEvaluationAIContent::updateOrCreate(
-                            [
-                                'route_evaluation_id' => $result->id,
-                            ],
-                            [
-                                'provider' => $aiContent['provider'],
-                                'model' => $aiContent['model'],
-                                'generation_status' => 'completed',
-                                'explanation' => $aiContent['explanation'],
-                                'roadmap_suggestions' => $aiContent['roadmap_suggestions'],
-                                'generated_at' => now(),
-                            ]
-                        );
+                    if (!$alreadyCompleted) {
+                        if ($shouldGenerateRiasecAi) {
+                            $result->loadMissing(['dimensionScores']);
+                            $aiContent = $aiService->generate($result, $matchedOccupations);
+
+                            RouteEvaluationAIContent::updateOrCreate(
+                                ['route_evaluation_id' => $result->id],
+                                [
+                                    'provider' => $aiContent['provider'],
+                                    'model' => $aiContent['model'],
+                                    'generation_status' => 'completed',
+                                    'explanation' => $aiContent['explanation'],
+                                    'roadmap_suggestions' => $aiContent['occupation_explanations'] ?? [],
+                                    'generated_at' => now(),
+                                ]
+                            );
+                        } else {
+                            // Refresh the evaluation to include the generated roadmap.
+                            $result->load([
+                                'recommendedRoute',
+                                'dimensionScores.recommendationRoute',
+                                'session.responses.question',
+                                'session.responses.option',
+                                'learnerRoadmap.steps',
+                                'learnerRoadmap.roadmapTemplate',
+                            ]);
+
+                            if ($result->learnerRoadmap) {
+                                $aiContent = $aiService->generate($result);
+
+                                RouteEvaluationAIContent::updateOrCreate(
+                                    ['route_evaluation_id' => $result->id],
+                                    [
+                                        'provider' => $aiContent['provider'],
+                                        'model' => $aiContent['model'],
+                                        'generation_status' => 'completed',
+                                        'explanation' => $aiContent['explanation'],
+                                        'roadmap_suggestions' => $aiContent['roadmap_suggestions'],
+                                        'generated_at' => now(),
+                                    ]
+                                );
+                            }
+                        }
                     }
                 } catch (\Throwable $exception) {
                     Log::warning('AI recommendation generation failed.', [
@@ -373,6 +407,16 @@ class RouteAssessmentController extends Controller
                 'learnerRoadmap.roadmapTemplate.recommendationRoute',
                 'aiContent',
             ]);
+
+            if ($result->riasec_profile) {
+                $result->setAttribute('matched_occupations', $matchedOccupations);
+                if ($result->aiContent) {
+                    $result->aiContent->setAttribute(
+                        'occupation_explanations',
+                        $result->aiContent->roadmap_suggestions ?? []
+                    );
+                }
+            }
 
             return response()->json([
                 'success' => true,
@@ -441,9 +485,72 @@ class RouteAssessmentController extends Controller
             ], 404);
         }
 
+        if ($assessment->evaluation->riasec_profile) {
+            $assessment->evaluation->setAttribute(
+                'matched_occupations',
+                app(OccupationMatchingService::class)->match($assessment->evaluation)->all()
+            );
+            if ($assessment->evaluation->aiContent) {
+                $assessment->evaluation->aiContent->setAttribute(
+                    'occupation_explanations',
+                    $assessment->evaluation->aiContent->roadmap_suggestions ?? []
+                );
+            }
+        }
+
         return response()->json([
             'success' => true,
             'data' => $assessment->evaluation,
         ]);
+    }
+
+    /**
+     * Select one of the student's Top 5 matched occupations and generate their RIASEC roadmap.
+     */
+    public function selectOccupation(
+        Request $request,
+        int $session,
+        RouteRoadmapGenerationService $roadmapService
+    ) {
+        $validated = $request->validate([
+            'onet_soc_code' => ['required', 'string', 'max:20'],
+        ]);
+
+        $assessment = RouteAssessmentSession::with('evaluation')
+            ->findOrFail($session);
+
+        $learnerId = Learner::where('users_id', $request->user()->id)->value('id');
+
+        if (!$learnerId || (string) $learnerId !== (string) $assessment->learner_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized assessment session.',
+            ], 403);
+        }
+
+        if (!$assessment->evaluation) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No evaluation result is available yet.',
+            ], 404);
+        }
+
+        try {
+            $roadmap = $roadmapService->generateForRiasec(
+                $assessment->evaluation,
+                $validated['onet_soc_code']
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Career roadmap generated successfully.',
+                'data' => $roadmap,
+            ]);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
     }
 }

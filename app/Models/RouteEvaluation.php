@@ -17,6 +17,8 @@ class RouteEvaluation extends Model
         'careerpath_score',
         'recommended_route_id',
         'evaluation_status',
+        'riasec_profile',
+        'selected_onet_soc_code',
         'score_difference',
         'explanation',
         'evaluated_at',

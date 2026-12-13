@@ -16,7 +16,7 @@ class LearnerController extends Controller
     public function index(Request $request)
     {
         $user = ApiAccess::user($request);
-        $query = Learner::with(['user.userDetails', 'academicRecords']);
+        $query = Learner::with(['user.userDetails.address', 'academicRecords']);
 
         if (!ApiAccess::isStaff($user)) {
             $query->where('users_id', $user?->id);

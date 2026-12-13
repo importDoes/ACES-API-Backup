@@ -3,6 +3,7 @@
 namespace App\Services\AI;
 
 use App\Models\RouteEvaluation;
+use App\Services\OccupationMatchingService;
 use RuntimeException;
 
 class AIRecommendationService
@@ -17,8 +18,12 @@ class AIRecommendationService
      *
      * Laravel's deterministic evaluation remains authoritative.
      */
-    public function generate(RouteEvaluation $evaluation): array
+    public function generate(RouteEvaluation $evaluation, ?array $matchedOccupations = null): array
     {
+        if ($evaluation->riasec_profile) {
+            return $this->generateRiasec($evaluation, $matchedOccupations);
+        }
+
         $evaluation->loadMissing([
             'session.responses.question',
             'session.responses.option',
@@ -107,6 +112,31 @@ class AIRecommendationService
                 'title' => $roadmap->roadmapTemplate?->title,
                 'steps' => $roadmapSteps,
             ],
+        ];
+
+        return $this->provider->generate($context);
+    }
+
+    private function generateRiasec(RouteEvaluation $evaluation, ?array $matchedOccupations = null): array
+    {
+        $evaluation->loadMissing(['dimensionScores']);
+
+        $dimensionScores = $evaluation->dimensionScores
+            ->map(fn ($score) => [
+                'dimension' => $score->dimension_code,
+                'raw_score' => (float) $score->raw_score,
+                'weighted_score' => (float) $score->weighted_score,
+            ])
+            ->values()
+            ->all();
+
+        $occupations = $matchedOccupations
+            ?? app(OccupationMatchingService::class)->match($evaluation)->all();
+
+        $context = [
+            'riasec_profile' => $evaluation->riasec_profile,
+            'dimension_scores' => $dimensionScores,
+            'matched_occupations' => $occupations,
         ];
 
         return $this->provider->generate($context);

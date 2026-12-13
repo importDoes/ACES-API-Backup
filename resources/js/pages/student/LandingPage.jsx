@@ -5,12 +5,12 @@ import StudentHeader from '../../components/StudentHeader';
 import api from '../../services/api';
 
 const EVALUATION_AREAS = [
-    'RIASEC Vocational Interest',
-    'Skills & Competencies',
-    'Academic Background',
-    'Personal Circumstances',
-    'Career Values',
-    'Career Decision Readiness',
+    'Realistic (R)',
+    'Investigative (I)',
+    'Artistic (A)',
+    'Social (S)',
+    'Enterprising (E)',
+    'Conventional (C)',
 ];
 
 const FEATURE_CARDS = [
@@ -40,14 +40,23 @@ const FEATURE_CARDS = [
 export default function LandingPage() {
     // const [assessmentStatus, setAssessmentStatus] = useState('{assessmentStatus}');
     const [assessmentStatus, setAssessmentStatus] = useState("Not Started");
+    const [firstName, setFirstName] = useState("");
+    const [studentName, setStudentName] = useState("...");
+    const [studentLrn, setStudentLrn] = useState("...");
 
     useEffect(() => {
         let active = true;
-        async function loadStatus() {
-            try {
-                const res = await api.get('/route-assessment/my-sessions');
-                if (!active) return;
-                const sessions = Array.isArray(res.data?.data) ? res.data.data : [];
+        async function loadLandingData() {
+            const [sessionsRes, meRes] = await Promise.allSettled([
+                api.get('/route-assessment/my-sessions'),
+                api.get('/auth/me'),
+            ]);
+            if (!active) return;
+
+            if (sessionsRes.status === 'fulfilled') {
+                const sessions = Array.isArray(sessionsRes.value.data?.data)
+                    ? sessionsRes.value.data.data
+                    : [];
                 if (sessions.length === 0) {
                     setAssessmentStatus("Not Started");
                 } else if (sessions[0]?.evaluation) {
@@ -55,133 +64,137 @@ export default function LandingPage() {
                 } else {
                     setAssessmentStatus('In Progress');
                 }
-            } catch {
-                // Keep default {assessmentStatus} if unauthenticated or offline
+            }
+
+            if (meRes.status === 'fulfilled') {
+                const userData = meRes.value.data?.data;
+                const fullName = userData?.user_details?.name || '';
+                const extractedFirst = fullName.trim().split(/\s+/)[0] || '';
+                setFirstName(extractedFirst);
+                setStudentName(fullName || '—');
+                setStudentLrn(userData?.lrn || '—');
+            } else {
+                setStudentName('—');
+                setStudentLrn('—');
             }
         }
-        loadStatus();
+        loadLandingData();
         return () => { active = false; };
     }, []);
+
     return (
-        <div className="min-h-screen bg-[#F3F4EF] flex flex-col">
-            <StudentHeader title="ALS Career Evaluator System" showBadge />
+        <div className="flex min-h-screen flex-col bg-[#F3F4EF]">
+            <StudentHeader title="ALS Career Evaluator System" showBadge showLogout />
 
-            <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
+            <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-5 sm:px-8 lg:px-10 lg:py-5">
                 {/* Main 2-Column Welcome Card */}
-                <div className="grid grid-cols-1 gap-6 rounded-2xl border border-[#E2E4DC] bg-white p-6 sm:p-8 shadow-sm lg:grid-cols-12">
+                <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
                     {/* Left Column */}
-                    <div className="flex flex-col justify-between lg:col-span-6">
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-[#176444] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                                    ALS CAREER EVALUATOR SYSTEM
-                                </span>
-                                <span className="text-[11px] font-medium text-[#6B7280]">
-                                    &bull; DepEd Guidance
-                                </span>
-                            </div>
-
-                            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#1A1A1A]">
-                                Welcome!
+                    <section className="flex flex-col rounded-3xl border border-[#E2E4DC] bg-white p-7 sm:p-10 lg:col-span-7">
+                        <div className="flex flex-1 flex-col">
+                            <h1 className="text-4xl font-bold tracking-tight text-[#1A1A1A] sm:text-[42px]">
+                                {firstName ? `Welcome, ${firstName}!` : 'Welcome!'}
                             </h1>
 
                             {/* Student Info Box */}
-                            <div className="mt-5 grid grid-cols-3 gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFBF8] px-4 py-3">
+                            <div className="mt-5 grid grid-cols-1 gap-3 rounded-[20px] border border-black bg-[#E8E8E8] px-4 py-4 sm:grid-cols-3 sm:gap-4 sm:px-5">
                                 <div>
-                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#4B5563]">
                                         STUDENT NAME
                                     </p>
-                                    <p className="mt-0.5 text-xs font-bold text-[#1A1A1A]">
-                                        Juan Dela Cruz
+                                    <p className="mt-0.5 text-sm font-bold text-[#1A1A1A]">
+                                        {studentName}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#4B5563]">
                                         LRN NUMBER
                                     </p>
                                     <p className="mt-0.5 font-mono text-xs font-semibold text-[#1A1A1A]">
-                                        109283746512
+                                        {studentLrn}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#4B5563]">
                                         STATUS
                                     </p>
-                                    <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#4B5563]">
-                                        <Clock className="h-3 w-3 text-[#6B7280]" />
+                                    <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#176444]">
+                                        <Clock className="h-3.5 w-3.5 text-[#176444]" />
                                         <span>{assessmentStatus}</span>
                                     </p>
                                 </div>
                             </div>
 
-                            <p className="mt-5 text-xs leading-relaxed text-[#4B5563]">
+                            <p className="mt-6 px-1 text-sm leading-relaxed text-[#4B5563] sm:text-base sm:leading-[1.65]">
                                 You are about to begin your 6-part career evaluation. Take your
                                 time—there are no wrong answers, and your responses save
                                 automatically as you move through each section.
                             </p>
                         </div>
 
-                        <div className="mt-8 flex flex-wrap items-center gap-4">
-                            <Link
-                                to="/assessment"
-                                className="rounded-full bg-[#F1D65C] px-6 py-3 text-xs font-bold text-[#18231D] hover:bg-[#ebd04f] transition-colors"
-                            >
-                                Start Assessment
-                            </Link>
-                            <span className="text-[11px] text-[#6B7280]">
-                                Begins at section 1 RIASEC
-                            </span>
+                        <div className="mt-5 border-t border-[#E2E4DC] pt-4">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <Link
+                                    to="/assessment"
+                                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#F1D65C] px-6 text-xs font-bold text-[#18231D] transition-colors hover:bg-[#ebd04f]"
+                                >
+                                    Start Assessment
+                                </Link>
+                                <Link
+                                    to="/roadmap"
+                                    className="inline-flex h-11 items-center justify-center rounded-full border border-[#176444] bg-white px-6 text-xs font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
+                                >
+                                    View My Personalized Roadmap
+                                </Link>
+                            </div>
                         </div>
-                    </div>
+                    </section>
 
                     {/* Right Column: Dark Green Evaluation Areas */}
-                    <div className="rounded-2xl bg-[#176444] p-6 text-white lg:col-span-6">
-                        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#F1D65C]">
-                            6 EVALUATION AREAS
-                        </p>
-                        <h2 className="mt-1.5 text-lg font-bold tracking-tight text-white">
+                    <section className="rounded-3xl bg-[#176444] p-7 text-white sm:p-8 lg:col-span-5">
+                        <h2 className="text-xl font-bold tracking-tight text-white">
                             What the assessment covers
                         </h2>
-                        <p className="mt-1 text-[11px] leading-relaxed text-white/80">
+                        <p className="mt-1 text-xs leading-relaxed text-white/85">
                             There are no right or wrong answers. Simply choose what feels true to
                             you.
                         </p>
 
-                        <div className="mt-4 space-y-2">
+                        <div className="mt-5 space-y-2.5">
                             {EVALUATION_AREAS.map((area, index) => (
                                 <div
                                     key={area}
-                                    className="flex items-center gap-3 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1A1A1A]"
+                                    className="flex min-h-[50px] items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 text-xs font-medium text-[#1A1A1A]"
                                 >
-                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F1D65C] text-[10px] font-bold text-[#18231D]">
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1D65C] text-[10px] font-bold text-[#18231D]">
                                         {index + 1}
                                     </span>
                                     <span>{area}</span>
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </section>
                 </div>
 
                 {/* Bottom 3 Feature Cards */}
-                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="mx-auto mt-6 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
                     {FEATURE_CARDS.map((card) => {
                         const Icon = card.icon;
                         return (
                             <div
                                 key={card.title}
-                                className="flex items-start gap-3.5 rounded-2xl border border-[#E2E4DC] bg-white p-5 shadow-sm"
+                                className="flex items-start gap-3.5 rounded-3xl border border-[#E2E4DC] bg-white p-5"
                             >
                                 <div
-                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ${card.iconBg}`}
+                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${card.iconBg}`}
                                 >
                                     <Icon className="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <h3 className="text-xs font-bold text-[#1A1A1A]">
+                                    <h3 className="text-sm font-bold text-[#1A1A1A]">
                                         {card.title}
                                     </h3>
-                                    <p className="mt-1 text-[11px] leading-relaxed text-[#6B7280]">
+                                    <p className="mt-1 text-xs leading-relaxed text-[#4B5563]">
                                         {card.description}
                                     </p>
                                 </div>
@@ -191,23 +204,9 @@ export default function LandingPage() {
                 </div>
             </main>
 
-            <footer className="border-t border-[#E2E4DC] bg-[#F3F4EF]">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 text-[11px] text-[#6B7280]">
+            <footer className="mx-auto mt-5 w-[calc(100%-3rem)] max-w-7xl border-t border-[#7A7D78] bg-[#F3F4EF] sm:w-[calc(100%-4rem)] lg:w-[calc(100%-5rem)]">
+                <div className="flex items-center justify-between px-0 py-4 text-[11px] text-[#6B7280]">
                     <span>ACES Portal</span>
-                    <div className="flex items-center gap-4">
-                        <Link to="/admin" className="hover:text-[#176444] transition-colors">
-                            Admin Dashboard
-                        </Link>
-                        <Link
-                            to="/admin/register"
-                            className="hover:text-[#176444] transition-colors"
-                        >
-                            Register Student
-                        </Link>
-                        <Link to="/roadmap" className="hover:text-[#176444] transition-colors">
-                            Roadmap
-                        </Link>
-                    </div>
                 </div>
             </footer>
         </div>
