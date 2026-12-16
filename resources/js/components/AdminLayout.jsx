@@ -10,6 +10,8 @@ import {
     ShieldCheck,
     UserCog,
     Layers,
+    ClipboardCheck,
+    Activity,
 } from 'lucide-react';
 import { AdminBrandBadge } from './BrandLogo';
 
@@ -57,6 +59,18 @@ export default function AdminLayout({ children, showFooter = false }) {
                   to: '/superadmin/content',
                   icon: Layers,
                   active: location.pathname.startsWith('/superadmin/content'),
+              },
+              {
+                  label: 'AI & Oversight',
+                  to: '/superadmin/oversight',
+                  icon: ClipboardCheck,
+                  active: location.pathname.startsWith('/superadmin/oversight'),
+              },
+              {
+                  label: 'System Health',
+                  to: '/superadmin/system',
+                  icon: Activity,
+                  active: location.pathname.startsWith('/superadmin/system'),
               },
           ]
         : [

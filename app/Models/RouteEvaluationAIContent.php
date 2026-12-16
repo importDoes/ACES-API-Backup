@@ -34,4 +34,9 @@ class RouteEvaluationAIContent extends Model
             'route_evaluation_id'
         );
     }
+
+    public function evaluation(): BelongsTo
+    {
+        return $this->routeEvaluation();
+    }
 }

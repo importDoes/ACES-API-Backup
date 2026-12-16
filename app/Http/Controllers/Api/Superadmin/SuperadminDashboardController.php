@@ -107,12 +107,13 @@ class SuperadminDashboardController extends Controller
     public function systemHealth(): JsonResponse
     {
         $dbStatus = 'ok';
-        $dbError = null;
+        $migrationsCount = 0;
+
         try {
             DB::select('SELECT 1');
-        } catch (\Throwable $e) {
+            $migrationsCount = DB::table('migrations')->count();
+        } catch (\Throwable) {
             $dbStatus = 'error';
-            $dbError = $e->getMessage();
         }
 
         $activeProvider = config('services.ai_provider', 'openai');
@@ -130,7 +131,7 @@ class SuperadminDashboardController extends Controller
                 'database' => [
                     'connection' => config('database.default'),
                     'status' => $dbStatus,
-                    'error' => $dbError,
+                    'migrations_ran' => $migrationsCount,
                 ],
                 'cache_driver' => config('cache.default'),
                 'queue_connection' => config('queue.default'),
@@ -148,6 +149,13 @@ class SuperadminDashboardController extends Controller
                         'base_url' => config('services.groq.base_url'),
                         'timeout' => config('services.groq.timeout'),
                     ],
+                ],
+                'recent_activity' => [
+                    'latest_session_at' => RouteAssessmentSession::latest('id')->value('created_at'),
+                    'latest_evaluation_at' => RouteEvaluation::latest('id')->value('evaluated_at')
+                        ?? RouteEvaluation::latest('id')->value('created_at'),
+                    'latest_ai_generated_at' => RouteEvaluationAIContent::latest('id')->value('generated_at')
+                        ?? RouteEvaluationAIContent::latest('id')->value('created_at'),
                 ],
             ],
         ]);

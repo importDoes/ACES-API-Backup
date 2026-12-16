@@ -423,4 +423,28 @@ Route::middleware(['auth:api', EnsureSuperadminRole::class])
             Controllers\Api\Superadmin\OnetOccupationController::class,
             'destroyJobTitle',
         ]);
+
+        // Phase 4: Evaluations, Guidance & AI Oversight
+        Route::prefix('oversight')->group(function () {
+            Route::get('/evaluations', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'evaluations',
+            ]);
+            Route::get('/guidance-reviews', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'guidanceReviews',
+            ]);
+            Route::get('/learner-reports', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'learnerReports',
+            ]);
+            Route::get('/ai-contents', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'aiContents',
+            ]);
+            Route::post('/ai-contents/{aiContent}/retry', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'retryAiContent',
+            ]);
+        });
     });

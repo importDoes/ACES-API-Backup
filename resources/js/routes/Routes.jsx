@@ -25,6 +25,8 @@ import SuperadminDashboardPage from "../pages/superadmin/SuperadminDashboardPage
 import SuperadminUsersPage from "../pages/superadmin/SuperadminUsersPage";
 import SuperadminRbacPage from "../pages/superadmin/SuperadminRbacPage";
 import SuperadminContentPage from "../pages/superadmin/SuperadminContentPage";
+import SuperadminOversightPage from "../pages/superadmin/SuperadminOversightPage";
+import SuperadminSystemPage from "../pages/superadmin/SuperadminSystemPage";
 import ProtectedSuperadminRoute from "../components/ProtectedSuperadminRoute";
 
 function Routes() {
@@ -97,6 +99,22 @@ function Routes() {
                     element={
                         <ProtectedSuperadminRoute>
                             <SuperadminContentPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/oversight"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminOversightPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/system"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminSystemPage />
                         </ProtectedSuperadminRoute>
                     }
                 />
