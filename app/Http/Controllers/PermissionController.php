@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Permission;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Http\Requests\PermissionRequest;
+use App\Models\Permission;
+use Illuminate\Support\Facades\DB;
 
 class PermissionController extends Controller
 {
@@ -17,7 +16,7 @@ class PermissionController extends Controller
         return response()->json([
             'data' => Permission::all(),
             'status' => 'success',
-            'message' => "Permission retrieved successfully"
+            'message' => 'Permission retrieved successfully',
         ]);
     }
 
@@ -58,14 +57,14 @@ class PermissionController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $permission,
-            'message' => "Permission ID" . $permission->id . "retrieved successfully"
+            'message' => 'Permission ID'.$permission->id.'retrieved successfully',
         ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Permission $permission)
+    public function update(PermissionRequest $request, Permission $permission)
     {
         $validated = $request->validated();
 

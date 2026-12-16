@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentLoginRequest;
 use Illuminate\Support\Facades\Auth;
+
 // use Illuminate\Support\Facades\Auth;
-use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthController extends Controller
 {
@@ -23,12 +22,23 @@ class AuthController extends Controller
         $credentials = $request->validated();
         // dd($credentials);
 
-        if (!$token = $this->guard()->attempt($credentials)) {
+        if (! $token = $this->guard()->attempt($credentials)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invalid LRN or password.',
             ], 401);
         }
+
+        $user = $this->guard()->user();
+        if ($user && $user->is_active === false) {
+            $this->guard()->logout();
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Your account has been deactivated. Please contact the administrator.',
+            ], 403);
+        }
+
         return $this->respondWithToken($token);
     }
 

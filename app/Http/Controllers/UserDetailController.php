@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\UserDetail;
 use App\Support\ApiAccess;
 use Illuminate\Http\Request;
-use App\Http\Requests\StudentDetailRequest;
 use Illuminate\Support\Facades\DB;
 
 class UserDetailController extends Controller
@@ -18,14 +17,14 @@ class UserDetailController extends Controller
         $user = ApiAccess::user($request);
         $query = UserDetail::with(['user', 'address', 'role']);
 
-        if (!ApiAccess::isStaff($user)) {
+        if (! ApiAccess::isStaff($user)) {
             $query->where('user_id', $user?->id);
         }
 
         return response()->json([
             'data' => $query->get(),
             'status' => 'success',
-            'message' => "User details retrieved successfully"
+            'message' => 'User details retrieved successfully',
         ]);
     }
 
@@ -51,14 +50,14 @@ class UserDetailController extends Controller
     public function show(Request $request, UserDetail $userDetail)
     {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
+        if (! ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
             return ApiAccess::forbidden();
         }
 
         return response()->json([
             'status' => 'success',
             'data' => UserDetail::with(['user', 'address', 'role'])->find($userDetail->id),
-            'message' => "User Detail ID" . $userDetail->id . "retrieved successfully"
+            'message' => 'User Detail ID'.$userDetail->id.'retrieved successfully',
         ]);
     }
 
@@ -76,13 +75,27 @@ class UserDetailController extends Controller
     public function update(Request $request, UserDetail $userDetail)
     {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
+        if (! ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
             return ApiAccess::forbidden();
         }
 
-        $validated = $request->validated();
-        if (!ApiAccess::isStaff($user)) {
-            unset($validated['user_id'], $validated['role_id']);
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'age' => ['sometimes', 'string', 'max:10'],
+            'gender' => ['sometimes', 'string', 'max:50'],
+            'address_id' => ['sometimes', 'integer', 'exists:addresses,id'],
+            'birthdate' => ['sometimes', 'string', 'max:50'],
+            'contact_number' => ['sometimes', 'string', 'max:50'],
+            'parent_guardian_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'guardian_contact_number' => ['sometimes', 'nullable', 'string', 'max:50'],
+        ]);
+
+        if (! ApiAccess::isStaff($user)) {
+            unset($validated['user_id']);
+        }
+        if (! ApiAccess::isSuperadmin($user)) {
+            unset($validated['role_id']);
         }
 
         try {
@@ -113,7 +126,7 @@ class UserDetailController extends Controller
     public function destroy(Request $request, UserDetail $userDetail)
     {
         $user = ApiAccess::user($request);
-        if (!ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
+        if (! ApiAccess::isStaff($user) && $userDetail->user_id !== $user?->id) {
             return ApiAccess::forbidden();
         }
 
