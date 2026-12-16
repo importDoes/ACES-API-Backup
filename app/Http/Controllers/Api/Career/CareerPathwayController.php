@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Career;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CareerPathwayRequest;
 use App\Models\CareerPathway;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 
 class CareerPathwayController extends Controller
@@ -55,7 +56,14 @@ class CareerPathwayController extends Controller
 
     public function destroy(CareerPathway $careerPathway): JsonResponse
     {
-        $careerPathway->delete();
+        try {
+            $careerPathway->delete();
+        } catch (QueryException) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot delete this career pathway because it is referenced by existing records.',
+            ], 422);
+        }
 
         return response()->json([
             'status' => 'success',

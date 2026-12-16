@@ -28,7 +28,9 @@ function Login() {
           "teacher",
           "principal",
         ];
-        if (staffRoles.includes(roleSlug)) {
+        if (roleSlug === "superadmin") {
+          navigate("/superadmin", { replace: true });
+        } else if (staffRoles.includes(roleSlug)) {
           navigate("/admin", { replace: true });
         } else if (roleSlug === "student") {
           navigate("/student", { replace: true });
@@ -94,7 +96,9 @@ function Login() {
         "principal",
       ];
 
-      if (staffRoles.includes(roleSlug)) {
+      if (roleSlug === "superadmin") {
+        navigate("/superadmin", { replace: true });
+      } else if (staffRoles.includes(roleSlug)) {
         navigate("/admin", { replace: true });
       } else if (roleSlug === "student") {
         navigate("/student", { replace: true });

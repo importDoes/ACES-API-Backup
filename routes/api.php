@@ -1,8 +1,9 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers as Controllers;
+use App\Http\Controllers;
 use App\Http\Middleware\EnsureStaffRole;
+use App\Http\Middleware\EnsureSuperadminRole;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -12,7 +13,7 @@ use App\Http\Middleware\EnsureStaffRole;
 
 Route::get('/test', function () {
     return response()->json([
-        'message' => 'ACES API is working!'
+        'message' => 'ACES API is working!',
     ]);
 });
 
@@ -27,7 +28,7 @@ Route::prefix('auth')->group(function () {
     // Public authentication
     Route::post('login', [
         Controllers\AuthController::class,
-        'login'
+        'login',
     ]);
 
     // Protected authentication
@@ -35,17 +36,17 @@ Route::prefix('auth')->group(function () {
 
         Route::post('logout', [
             Controllers\AuthController::class,
-            'logout'
+            'logout',
         ]);
 
         Route::post('refresh', [
             Controllers\AuthController::class,
-            'refresh'
+            'refresh',
         ]);
 
         Route::get('me', [
             Controllers\AuthController::class,
-            'me'
+            'me',
         ]);
     });
 });
@@ -59,7 +60,7 @@ Route::prefix('auth')->group(function () {
 // Public registration
 Route::post('register', [
     Controllers\RegisterController::class,
-    'register'
+    'register',
 ]);
 
 /*
@@ -102,14 +103,14 @@ Route::middleware('auth:api')->group(function () use ($referenceResources) {
 
     // Authenticated users can view reference data
     Route::apiResources($referenceResources, [
-        'only' => ['index', 'show']
+        'only' => ['index', 'show'],
     ]);
 
     // Only staff can manage reference data
     Route::middleware(EnsureStaffRole::class)->group(function () use ($referenceResources) {
 
         Route::apiResources($referenceResources, [
-            'only' => ['store', 'update', 'destroy']
+            'only' => ['store', 'update', 'destroy'],
         ]);
 
     });
@@ -158,7 +159,6 @@ Route::middleware('auth:api')->group(function () {
 
 });
 
-
 /*
 |--------------------------------------------------------------------------
 | Learner Roadmap and Report Routes
@@ -186,7 +186,6 @@ Route::middleware('auth:api')->group(function () {
     )->only(['index', 'store', 'show', 'destroy']);
 
 });
-
 
 /*
 |--------------------------------------------------------------------------
@@ -217,12 +216,11 @@ Route::middleware('auth:api')->group(function () {
         'assessment-sessions/{assessmentSession}/submit',
         [
             Controllers\Api\Assessment\AssessmentSessionController::class,
-            'submit'
+            'submit',
         ]
     );
 
 });
-
 
 /*
 |--------------------------------------------------------------------------
@@ -237,48 +235,216 @@ Route::middleware('auth:api')
         // Retrieve active assessment questions.
         Route::get('/questions', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'questions'
+            'questions',
         ]);
 
         // Retrieve the authenticated learner's assessment history.
         Route::get('/my-sessions', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'mySessions'
+            'mySessions',
         ]);
 
         // Only authorized staff can view all learner sessions.
         Route::middleware(EnsureStaffRole::class)->get('/sessions', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'indexSessions'
+            'indexSessions',
         ]);
 
         // Start a route assessment session.
         Route::post('/sessions', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'start'
+            'start',
         ]);
 
         // Save learner responses.
         Route::post('/sessions/{session}/responses', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'saveResponses'
+            'saveResponses',
         ]);
 
         // Evaluate learner responses.
         Route::post('/sessions/{session}/evaluate', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'evaluate'
+            'evaluate',
         ]);
 
         // Retrieve assessment results.
         Route::get('/sessions/{session}/result', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'result'
+            'result',
         ]);
 
         // Select a matched RIASEC occupation and generate its roadmap.
         Route::post('/sessions/{session}/select-occupation', [
             Controllers\Api\Assessment\RouteAssessmentController::class,
-            'selectOccupation'
+            'selectOccupation',
         ]);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Superadmin API Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth:api', EnsureSuperadminRole::class])
+    ->prefix('superadmin')
+    ->group(function () {
+        Route::get('/overview', [
+            Controllers\Api\Superadmin\SuperadminDashboardController::class,
+            'overview',
+        ]);
+
+        Route::get('/system-health', [
+            Controllers\Api\Superadmin\SuperadminDashboardController::class,
+            'systemHealth',
+        ]);
+
+        Route::get('/users', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'index',
+        ]);
+        Route::post('/users', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'store',
+        ]);
+        Route::get('/users/{user}', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'show',
+        ]);
+        Route::match(['put', 'patch'], '/users/{user}', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'update',
+        ]);
+        Route::patch('/users/{user}/status', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'toggleStatus',
+        ]);
+        Route::patch('/users/{user}/role', [
+            Controllers\Api\Superadmin\SuperadminUserController::class,
+            'assignRole',
+        ]);
+
+        Route::apiResource('roles', Controllers\RoleController::class);
+        Route::apiResource('permissions', Controllers\PermissionController::class);
+
+        Route::get('/permission-roles', [
+            Controllers\PermissionRoleController::class,
+            'index',
+        ]);
+        Route::put('/roles/{role}/permissions', [
+            Controllers\PermissionRoleController::class,
+            'sync',
+        ]);
+
+        // Phase 3: Route Assessment Content & O*NET Occupations
+        Route::prefix('route-content')->group(function () {
+            Route::get('/routes', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routesIndex',
+            ]);
+            Route::post('/routes', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeStore',
+            ]);
+            Route::match(['put', 'patch'], '/routes/{recommendationRoute}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeUpdate',
+            ]);
+            Route::delete('/routes/{recommendationRoute}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeDestroy',
+            ]);
+
+            Route::get('/questions', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionsIndex',
+            ]);
+            Route::post('/questions', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionStore',
+            ]);
+            Route::match(['put', 'patch'], '/questions/{routeAssessmentQuestion}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionUpdate',
+            ]);
+            Route::delete('/questions/{routeAssessmentQuestion}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionDestroy',
+            ]);
+
+            Route::post('/options', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionStore',
+            ]);
+            Route::match(['put', 'patch'], '/options/{routeAssessmentOption}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionUpdate',
+            ]);
+            Route::delete('/options/{routeAssessmentOption}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionDestroy',
+            ]);
+        });
+
+        Route::get('/onet-occupations', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'index',
+        ]);
+        Route::post('/onet-occupations', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'store',
+        ]);
+        Route::get('/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'show',
+        ]);
+        Route::match(['put', 'patch'], '/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'update',
+        ]);
+        Route::delete('/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroy',
+        ]);
+        Route::post('/onet-occupations/{onetOccupation}/tasks', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'storeTask',
+        ]);
+        Route::delete('/onet-tasks/{task}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroyTask',
+        ]);
+        Route::post('/onet-occupations/{onetOccupation}/job-titles', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'storeJobTitle',
+        ]);
+        Route::delete('/onet-job-titles/{jobTitle}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroyJobTitle',
+        ]);
+
+        // Phase 4: Evaluations, Guidance & AI Oversight
+        Route::prefix('oversight')->group(function () {
+            Route::get('/evaluations', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'evaluations',
+            ]);
+            Route::get('/guidance-reviews', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'guidanceReviews',
+            ]);
+            Route::get('/learner-reports', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'learnerReports',
+            ]);
+            Route::get('/ai-contents', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'aiContents',
+            ]);
+            Route::post('/ai-contents/{aiContent}/retry', [
+                Controllers\Api\Superadmin\OversightController::class,
+                'retryAiContent',
+            ]);
+        });
     });

@@ -20,6 +20,15 @@ import AdminRegistrationPage from "../pages/admin/AdminRegistrationPage";
 import AdminStudentsPage from "../pages/admin/AdminStudentsPage";
 import ProtectedAdminRoute from "../components/ProtectedAdminRoute";
 
+// Superadmin pages
+import SuperadminDashboardPage from "../pages/superadmin/SuperadminDashboardPage";
+import SuperadminUsersPage from "../pages/superadmin/SuperadminUsersPage";
+import SuperadminRbacPage from "../pages/superadmin/SuperadminRbacPage";
+import SuperadminContentPage from "../pages/superadmin/SuperadminContentPage";
+import SuperadminOversightPage from "../pages/superadmin/SuperadminOversightPage";
+import SuperadminSystemPage from "../pages/superadmin/SuperadminSystemPage";
+import ProtectedSuperadminRoute from "../components/ProtectedSuperadminRoute";
+
 function Routes() {
     return (
         <BrowserRouter>
@@ -57,6 +66,56 @@ function Routes() {
                         <ProtectedAdminRoute>
                             <AdminStudentsPage />
                         </ProtectedAdminRoute>
+                    }
+                />
+
+                {/* Superadmin routes */}
+                <Route
+                    path="/superadmin"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminDashboardPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/users"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminUsersPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/rbac"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminRbacPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/content"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminContentPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/oversight"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminOversightPage />
+                        </ProtectedSuperadminRoute>
+                    }
+                />
+                <Route
+                    path="/superadmin/system"
+                    element={
+                        <ProtectedSuperadminRoute>
+                            <SuperadminSystemPage />
+                        </ProtectedSuperadminRoute>
                     }
                 />
 

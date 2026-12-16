@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
@@ -17,9 +17,24 @@ class User extends Authenticatable implements JWTSubject
         'password_hash',
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'deactivated_at' => 'datetime',
+    ];
+
     public function userDetails(): HasOne
     {
         return $this->hasOne(UserDetail::class, 'user_id');
+    }
+
+    public function learner(): HasOne
+    {
+        return $this->hasOne(Learner::class, 'users_id');
+    }
+
+    public function guidancePersonnel(): HasOne
+    {
+        return $this->hasOne(GuidancePersonnel::class, 'user_id');
     }
 
     public function getAuthPassword()

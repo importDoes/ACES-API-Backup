@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
-use Illuminate\Http\Request;
 use App\Http\Requests\RoleRequest;
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 
 class RoleController extends Controller
@@ -15,9 +14,9 @@ class RoleController extends Controller
     public function index()
     {
         return response()->json([
-            'data' => Role::all(),
+            'data' => Role::with('permissions')->get(),
             'status' => 'success',
-            'message' => "Role retrieved successfully"
+            'message' => 'Roles retrieved successfully.',
         ]);
     }
 
@@ -66,7 +65,7 @@ class RoleController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $role,
-            'message' => "Role ID" . $role->id . "retrieved successfully"
+            'message' => 'Role ID'.$role->id.'retrieved successfully',
         ]);
     }
 
@@ -81,15 +80,22 @@ class RoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Role $role)
+    public function update(RoleRequest $request, Role $role)
     {
         $validated = $request->validated();
+
+        if ($role->slug === 'superadmin' && ($validated['slug'] ?? $role->slug) !== 'superadmin') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'The superadmin role slug cannot be changed.',
+            ], 422);
+        }
 
         $role->update($validated);
 
         return response()->json([
             'status' => 'success',
-            'data' => $role->fresh(),
+            'data' => $role->fresh()->load('permissions'),
             'message' => 'Role updated successfully.',
         ], 200);
     }
@@ -99,6 +105,13 @@ class RoleController extends Controller
      */
     public function destroy(Role $role)
     {
+        if ($role->slug === 'superadmin') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'The superadmin role cannot be deleted.',
+            ], 422);
+        }
+
         $role->delete();
 
         return response()->json([

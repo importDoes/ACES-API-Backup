@@ -2,64 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PermissionRole;
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PermissionRoleController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): JsonResponse
     {
-        //
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Role permission matrix retrieved successfully.',
+            'data' => [
+                'roles' => Role::with('permissions')->orderBy('id')->get(),
+                'permissions' => Permission::orderBy('action')->get(),
+            ],
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function sync(Request $request, Role $role): JsonResponse
     {
-        //
-    }
+        $validated = $request->validate([
+            'permission_ids' => ['required', 'array'],
+            'permission_ids.*' => ['integer', 'exists:permissions,id'],
+        ]);
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+        $permissionIds = array_values(array_unique($validated['permission_ids']));
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(PermissionRole $permissionRole)
-    {
-        //
-    }
+        if ($role->slug === 'superadmin') {
+            $requiredIds = Permission::whereIn('action', [
+                'manage_users',
+                'manage_roles',
+                'manage_permissions',
+            ])->pluck('id')->all();
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(PermissionRole $permissionRole)
-    {
-        //
-    }
+            $permissionIds = array_values(array_unique(array_merge($permissionIds, $requiredIds)));
+        }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, PermissionRole $permissionRole)
-    {
-        //
-    }
+        $role->permissions()->sync($permissionIds);
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(PermissionRole $permissionRole)
-    {
-        //
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Role permissions updated successfully.',
+            'data' => $role->fresh()->load('permissions'),
+        ]);
     }
 }

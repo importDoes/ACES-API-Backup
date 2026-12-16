@@ -13,7 +13,11 @@ class EnsureStaffRole
     {
         $user = ApiAccess::user($request);
 
-        if (!ApiAccess::isStaff($user)) {
+        if ($user && ! ApiAccess::isActive($user)) {
+            return ApiAccess::forbidden('Account is deactivated.');
+        }
+
+        if (! ApiAccess::isStaff($user)) {
             return ApiAccess::forbidden('Unauthorized. Staff access required.');
         }
 
