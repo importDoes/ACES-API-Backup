@@ -336,4 +336,91 @@ Route::middleware(['auth:api', EnsureSuperadminRole::class])
             Controllers\PermissionRoleController::class,
             'sync',
         ]);
+
+        // Phase 3: Route Assessment Content & O*NET Occupations
+        Route::prefix('route-content')->group(function () {
+            Route::get('/routes', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routesIndex',
+            ]);
+            Route::post('/routes', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeStore',
+            ]);
+            Route::match(['put', 'patch'], '/routes/{recommendationRoute}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeUpdate',
+            ]);
+            Route::delete('/routes/{recommendationRoute}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'routeDestroy',
+            ]);
+
+            Route::get('/questions', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionsIndex',
+            ]);
+            Route::post('/questions', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionStore',
+            ]);
+            Route::match(['put', 'patch'], '/questions/{routeAssessmentQuestion}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionUpdate',
+            ]);
+            Route::delete('/questions/{routeAssessmentQuestion}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'questionDestroy',
+            ]);
+
+            Route::post('/options', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionStore',
+            ]);
+            Route::match(['put', 'patch'], '/options/{routeAssessmentOption}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionUpdate',
+            ]);
+            Route::delete('/options/{routeAssessmentOption}', [
+                Controllers\Api\Superadmin\RouteContentController::class,
+                'optionDestroy',
+            ]);
+        });
+
+        Route::get('/onet-occupations', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'index',
+        ]);
+        Route::post('/onet-occupations', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'store',
+        ]);
+        Route::get('/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'show',
+        ]);
+        Route::match(['put', 'patch'], '/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'update',
+        ]);
+        Route::delete('/onet-occupations/{onetOccupation}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroy',
+        ]);
+        Route::post('/onet-occupations/{onetOccupation}/tasks', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'storeTask',
+        ]);
+        Route::delete('/onet-tasks/{task}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroyTask',
+        ]);
+        Route::post('/onet-occupations/{onetOccupation}/job-titles', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'storeJobTitle',
+        ]);
+        Route::delete('/onet-job-titles/{jobTitle}', [
+            Controllers\Api\Superadmin\OnetOccupationController::class,
+            'destroyJobTitle',
+        ]);
     });

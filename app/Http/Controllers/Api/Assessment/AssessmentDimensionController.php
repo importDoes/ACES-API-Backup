@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Assessment;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AssessmentDimensionRequest;
 use App\Models\AssessmentDimension;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 
 class AssessmentDimensionController extends Controller
@@ -53,7 +54,14 @@ class AssessmentDimensionController extends Controller
 
     public function destroy(AssessmentDimension $assessmentDimension): JsonResponse
     {
-        $assessmentDimension->delete();
+        try {
+            $assessmentDimension->delete();
+        } catch (QueryException) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot delete this assessment dimension because it is referenced by existing indicators or questions.',
+            ], 422);
+        }
 
         return response()->json([
             'status' => 'success',

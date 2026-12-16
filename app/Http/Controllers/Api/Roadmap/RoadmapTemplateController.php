@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Roadmap;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RoadmapTemplateRequest;
 use App\Models\RoadmapTemplate;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 
 class RoadmapTemplateController extends Controller
@@ -59,7 +60,14 @@ class RoadmapTemplateController extends Controller
 
     public function destroy(RoadmapTemplate $roadmapTemplate): JsonResponse
     {
-        $roadmapTemplate->delete();
+        try {
+            $roadmapTemplate->delete();
+        } catch (QueryException) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot delete this roadmap template because it is referenced by existing learner roadmaps or steps.',
+            ], 422);
+        }
 
         return response()->json([
             'status' => 'success',

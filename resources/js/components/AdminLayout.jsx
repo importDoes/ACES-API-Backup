@@ -9,7 +9,7 @@ import {
     LogOut,
     ShieldCheck,
     UserCog,
-    ArrowLeftRight,
+    Layers,
 } from 'lucide-react';
 import { AdminBrandBadge } from './BrandLogo';
 
@@ -53,10 +53,10 @@ export default function AdminLayout({ children, showFooter = false }) {
                   active: location.pathname.startsWith('/superadmin/rbac'),
               },
               {
-                  label: 'Staff Admin View',
-                  to: '/admin',
-                  icon: ArrowLeftRight,
-                  active: false,
+                  label: 'Content Management',
+                  to: '/superadmin/content',
+                  icon: Layers,
+                  active: location.pathname.startsWith('/superadmin/content'),
               },
           ]
         : [
