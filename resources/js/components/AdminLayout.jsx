@@ -7,12 +7,16 @@ import {
     ChevronRight,
     UserPlus,
     LogOut,
+    ShieldCheck,
+    UserCog,
+    ArrowLeftRight,
 } from 'lucide-react';
 import { AdminBrandBadge } from './BrandLogo';
 
 export default function AdminLayout({ children, showFooter = false }) {
     const location = useLocation();
     const navigate = useNavigate();
+    const isSuperadminArea = location.pathname.startsWith('/superadmin');
     const isDashboard = location.pathname === '/admin' || location.pathname === '/admin/dashboard';
     const isRegister = location.pathname === '/admin/register';
     const isStudents = location.pathname === '/admin/students';
@@ -28,26 +32,53 @@ export default function AdminLayout({ children, showFooter = false }) {
         });
     };
 
-    const navItems = [
-        {
-            label: 'Dashboard',
-            to: '/admin',
-            icon: LayoutGrid,
-            active: isDashboard,
-        },
-        {
-            label: 'Register Student',
-            to: '/admin/register',
-            icon: UserPlus,
-            active: isRegister,
-        },
-        {
-            label: 'Students',
-            to: '/admin/students',
-            icon: Users,
-            active: isStudents,
-        },
-    ];
+    const navItems = isSuperadminArea
+        ? [
+              {
+                  label: 'Overview',
+                  to: '/superadmin',
+                  icon: LayoutGrid,
+                  active: location.pathname === '/superadmin',
+              },
+              {
+                  label: 'Users & Accounts',
+                  to: '/superadmin/users',
+                  icon: UserCog,
+                  active: location.pathname.startsWith('/superadmin/users'),
+              },
+              {
+                  label: 'Roles & Permissions',
+                  to: '/superadmin/rbac',
+                  icon: ShieldCheck,
+                  active: location.pathname.startsWith('/superadmin/rbac'),
+              },
+              {
+                  label: 'Staff Admin View',
+                  to: '/admin',
+                  icon: ArrowLeftRight,
+                  active: false,
+              },
+          ]
+        : [
+              {
+                  label: 'Dashboard',
+                  to: '/admin',
+                  icon: LayoutGrid,
+                  active: isDashboard,
+              },
+              {
+                  label: 'Register Student',
+                  to: '/admin/register',
+                  icon: UserPlus,
+                  active: isRegister,
+              },
+              {
+                  label: 'Students',
+                  to: '/admin/students',
+                  icon: Users,
+                  active: isStudents,
+              },
+          ];
 
     return (
         <div className="flex min-h-screen bg-[#F3F4EF] text-[#1A1A1A]">
