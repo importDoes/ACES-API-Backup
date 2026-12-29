@@ -39,6 +39,11 @@ Route::prefix('auth')->group(function () {
             'logout',
         ]);
 
+        Route::post('change-password', [
+            Controllers\AuthController::class,
+            'changePassword',
+        ]);
+
         Route::post('refresh', [
             Controllers\AuthController::class,
             'refresh',

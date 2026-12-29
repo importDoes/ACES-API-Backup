@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentLoginRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 // use Illuminate\Support\Facades\Auth;
 
@@ -66,6 +69,53 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Successfully logged out.',
+        ]);
+    }
+
+    /**
+     * Change the authenticated user's own password.
+     */
+    public function changePassword(Request $request)
+    {
+        $user = $this->guard()->user();
+
+        if (! $user) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        if ($user->is_active === false) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Your account has been deactivated.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)->mixedCase()->numbers(),
+            ],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password_hash)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'The current password is incorrect.',
+            ], 422);
+        }
+
+        $user->password_hash = Hash::make($validated['password']);
+        $user->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Password updated successfully.',
         ]);
     }
 
