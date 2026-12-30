@@ -154,6 +154,8 @@ class RiasecScoringService
             $evaluation->update([
                 'evaluation_status' => 'completed',
                 'riasec_profile' => $profile,
+                'instrument_version' => 'riasec-30-v1',
+                'scoring_version' => 'riasec-sum20-cosine-v1',
                 'evaluated_at' => now(),
             ]);
 

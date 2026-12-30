@@ -18,6 +18,8 @@ class RouteEvaluation extends Model
         'recommended_route_id',
         'evaluation_status',
         'riasec_profile',
+        'instrument_version',
+        'scoring_version',
         'selected_onet_soc_code',
         'score_difference',
         'explanation',

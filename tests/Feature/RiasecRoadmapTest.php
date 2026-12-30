@@ -211,4 +211,43 @@ class RiasecRoadmapTest extends TestCase
         $this->assertNotNull($r2['learner_roadmap']['id']);
         $this->assertNotEquals($r1['learner_roadmap']['id'], $r2['learner_roadmap']['id']);
     }
+
+    public function test_switching_careers_in_same_attempt_preserves_each_roadmap_and_progress(): void
+    {
+        [$user, $session] = $this->seedData();
+
+        $baseOcc = \App\Models\OnetOccupation::where('onet_soc_code', '17-2141.00')->firstOrFail();
+        $careerB = $baseOcc->replicate();
+        $careerB->onet_soc_code = '15-1252.00';
+        $careerB->title = 'Software Developers';
+        $careerB->save();
+
+        // Select Career A and mark step 1 completed
+        $resA = $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+        $roadmapAId = $resA->json('data.id');
+        $stepA = \App\Models\LearnerRoadmapStep::where('learner_roadmap_id', $roadmapAId)->firstOrFail();
+        $stepA->update(['status' => 'completed']);
+
+        // Switch to Career B in the same attempt
+        $resB = $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
+                'onet_soc_code' => $careerB->onet_soc_code,
+            ])
+            ->assertOk();
+        $roadmapBId = $resB->json('data.id');
+        $this->assertNotEquals($roadmapAId, $roadmapBId);
+
+        // Switch back to Career A: reopens existing roadmap with progress intact
+        $resA2 = $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+        $this->assertEquals($roadmapAId, $resA2->json('data.id'));
+        $this->assertEquals('completed', $stepA->fresh()->status);
+    }
 }

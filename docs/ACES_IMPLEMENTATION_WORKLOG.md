@@ -258,3 +258,12 @@
 - **Done**: `SYS-013`, `SYS-019`, `SYS-042`, `SYS-043`, `SYS-044`
 - **For review pending browser test**: `SYS-001`, `SYS-002`, `SYS-008`, `SYS-009`, `SYS-010`, `SYS-011`, `SYS-015`, `SYS-016`, `SYS-017`, `SYS-040`, `SYS-048`
 - **Open**: `SYS-014` (needs migration for `instrument_version`/`scoring_version`; same-attempt career switch overwrites `$existingRoadmap` steps in `RouteRoadmapGenerationService.php:126-132`), `SYS-018`
+
+## SYS-014 Additive Migrations & Career-Switch Preservation (2026-12-30)
+
+- **Migrations** (both cleanly reversible via `down()`):
+  - `database/migrations/2026_12_30_000001_add_version_columns_to_route_evaluations_table.php` — adds nullable `instrument_version` and `scoring_version` to `route_evaluations` (old rows remain `null`).
+  - `database/migrations/2026_12_30_000002_add_selected_onet_soc_code_to_learner_roadmaps_table.php` — adds nullable indexed `selected_onet_soc_code` to `learner_roadmaps`.
+- **Versioning**: `RiasecScoringService` stores `instrument_version = 'riasec-30-v1'` and `scoring_version = 'riasec-sum20-cosine-v1'` on newly evaluated attempts.
+- **Career-Switch Preservation**: `RouteRoadmapGenerationService::generateForOccupation()` scopes `LearnerRoadmap` by `(route_evaluation_id, selected_onet_soc_code)` so switching careers in the same attempt creates/reopens separate roadmaps without deleting steps or progress.
+- **SYS-014 Status**: **Done** (verified by `RiasecRoadmapTest::test_switching_careers_in_same_attempt_preserves_each_roadmap_and_progress`).

@@ -11,6 +11,7 @@ class LearnerRoadmap extends Model
     protected $fillable = [
         'evaluation_id',
         'route_evaluation_id',
+        'selected_onet_soc_code',
         'roadmap_template_id',
         'status',
         'started_at',

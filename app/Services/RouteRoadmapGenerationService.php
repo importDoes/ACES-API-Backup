@@ -105,14 +105,15 @@ class RouteRoadmapGenerationService
             }
 
             $existingRoadmap = LearnerRoadmap::where('route_evaluation_id', $evaluation->id)
+                ->where('selected_onet_soc_code', $onetSocCode)
                 ->with('steps')
                 ->first();
 
-            if ($existingRoadmap && $evaluation->selected_onet_soc_code === $onetSocCode) {
+            $evaluation->update(['selected_onet_soc_code' => $onetSocCode]);
+
+            if ($existingRoadmap) {
                 return $existingRoadmap;
             }
-
-            $evaluation->update(['selected_onet_soc_code' => $onetSocCode]);
 
             $template = RoadmapTemplate::query()
                 ->where('is_active', true)
@@ -123,22 +124,14 @@ class RouteRoadmapGenerationService
                 throw new RuntimeException('No active roadmap template exists.');
             }
 
-            if ($existingRoadmap) {
-                $existingRoadmap->steps()->delete();
-                $roadmap = $existingRoadmap;
-                $roadmap->update([
-                    'roadmap_template_id' => $template->id,
-                    'status' => 'active',
-                ]);
-            } else {
-                $roadmap = LearnerRoadmap::create([
-                    'evaluation_id' => null,
-                    'route_evaluation_id' => $evaluation->id,
-                    'roadmap_template_id' => $template->id,
-                    'status' => 'active',
-                    'started_at' => now()->toDateString(),
-                ]);
-            }
+            $roadmap = LearnerRoadmap::create([
+                'evaluation_id' => null,
+                'route_evaluation_id' => $evaluation->id,
+                'selected_onet_soc_code' => $onetSocCode,
+                'roadmap_template_id' => $template->id,
+                'status' => 'active',
+                'started_at' => now()->toDateString(),
+            ]);
 
             $tasks = collect($matched['tasks'] ?? [])
                 ->take(3)
