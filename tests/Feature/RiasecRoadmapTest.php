@@ -242,6 +242,7 @@ class RiasecRoadmapTest extends TestCase
         $this->assertNotEquals($roadmapAId, $roadmapBId);
 
         // Switch back to Career A: reopens existing roadmap with progress intact
+        $this->travel(1)->seconds();
         $resA2 = $this->actingAs($user, 'api')
             ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
                 'onet_soc_code' => '17-2141.00',
@@ -249,5 +250,40 @@ class RiasecRoadmapTest extends TestCase
             ->assertOk();
         $this->assertEquals($roadmapAId, $resA2->json('data.id'));
         $this->assertEquals('completed', $stepA->fresh()->status);
+
+        // RouteEvaluation::learnerRoadmap returns Career A (the currently selected career)
+        $resultA = $this->actingAs($user, 'api')
+            ->getJson("/api/route-assessment/sessions/{$session->id}/result")
+            ->assertOk();
+        $this->assertEquals($roadmapAId, $resultA->json('data.learner_roadmap.id'));
+    }
+
+    public function test_legacy_roadmap_with_null_occupation_code_reopens_without_duplicate(): void
+    {
+        [$user, $session] = $this->seedData();
+
+        $res1 = $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+        $roadmapId = $res1->json('data.id');
+
+        // Simulate pre-migration legacy roadmap with null selected_onet_soc_code and completed step
+        LearnerRoadmap::whereKey($roadmapId)->update(['selected_onet_soc_code' => null]);
+        $step = \App\Models\LearnerRoadmapStep::where('learner_roadmap_id', $roadmapId)->firstOrFail();
+        $step->update(['status' => 'completed']);
+
+        // Reselecting its career reopens the same roadmap with progress intact and backfills code
+        $res2 = $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+
+        $this->assertEquals($roadmapId, $res2->json('data.id'));
+        $this->assertEquals('17-2141.00', LearnerRoadmap::findOrFail($roadmapId)->selected_onet_soc_code);
+        $this->assertEquals('completed', $step->fresh()->status);
+        $this->assertEquals(1, LearnerRoadmap::where('route_evaluation_id', $session->evaluation->id)->count());
     }
 }

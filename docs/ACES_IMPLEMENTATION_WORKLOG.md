@@ -267,3 +267,10 @@
 - **Versioning**: `RiasecScoringService` stores `instrument_version = 'riasec-30-v1'` and `scoring_version = 'riasec-sum20-cosine-v1'` on newly evaluated attempts.
 - **Career-Switch Preservation**: `RouteRoadmapGenerationService::generateForOccupation()` scopes `LearnerRoadmap` by `(route_evaluation_id, selected_onet_soc_code)` so switching careers in the same attempt creates/reopens separate roadmaps without deleting steps or progress.
 - **SYS-014 Status**: **Done** (verified by `RiasecRoadmapTest::test_switching_careers_in_same_attempt_preserves_each_roadmap_and_progress`).
+
+## Multi-Roadmap Compatibility & Legacy Null-Code Check (2026-12-30)
+
+- **Legacy Null-Code Compatibility**: `RouteRoadmapGenerationService::generateForOccupation()` reopens a `selected_onet_soc_code = null` roadmap when its career is reselected, backfilling `selected_onet_soc_code` without creating a duplicate or losing progress (`RiasecRoadmapTest::test_legacy_roadmap_with_null_occupation_code_reopens_without_duplicate`).
+- **Roadmap Loading Sites**:
+  - `app/Models/RouteEvaluation.php:71` (`learnerRoadmap()`): updated to `latestOfMany(['updated_at', 'id'])` and `RouteRoadmapGenerationService` touches reopened roadmaps so results (`RouteAssessmentController.php:62,94,414,469`) and AI (`AIRecommendationService.php:32`) always load the currently selected career's roadmap.
+  - `app/Http/Controllers/Api/Roadmap/LearnerRoadmapController.php:80-139` & `LearnerRoadmapStepController.php:41-263`: scoped by `route_evaluation_id` / advisory learner IDs.

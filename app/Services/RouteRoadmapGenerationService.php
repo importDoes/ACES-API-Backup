@@ -105,13 +105,23 @@ class RouteRoadmapGenerationService
             }
 
             $existingRoadmap = LearnerRoadmap::where('route_evaluation_id', $evaluation->id)
-                ->where('selected_onet_soc_code', $onetSocCode)
+                ->where(function ($query) use ($onetSocCode, $evaluation) {
+                    $query->where('selected_onet_soc_code', $onetSocCode);
+                    if ($evaluation->selected_onet_soc_code === $onetSocCode) {
+                        $query->orWhereNull('selected_onet_soc_code');
+                    }
+                })
                 ->with('steps')
                 ->first();
 
             $evaluation->update(['selected_onet_soc_code' => $onetSocCode]);
 
             if ($existingRoadmap) {
+                if ($existingRoadmap->selected_onet_soc_code === null) {
+                    $existingRoadmap->update(['selected_onet_soc_code' => $onetSocCode]);
+                } else {
+                    $existingRoadmap->touch();
+                }
                 return $existingRoadmap;
             }
 

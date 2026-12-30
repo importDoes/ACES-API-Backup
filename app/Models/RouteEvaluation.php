@@ -73,7 +73,7 @@ class RouteEvaluation extends Model
         return $this->hasOne(
             LearnerRoadmap::class,
             'route_evaluation_id'
-        );
+        )->latestOfMany(['updated_at', 'id']);
     }
 
     public function aiContent()
