@@ -9,13 +9,15 @@ function Assessment() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isResultsView = searchParams.get("view") === "results";
+  const requestedSessionId = searchParams.get("session");
 
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [pageView, setPageView] = useState("questions");
+  const [pageView, setPageView] = useState(isResultsView ? "questions" : "instructions");
   const [editedQuestion, setEditedQuestion] = useState(0);
   const [isEditingFromReview, setIsEditingFromReview] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,10 +28,17 @@ function Assessment() {
   const [sessionError, setSessionError] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState(null);
 
   const sessionCreationStarted = useRef(false);
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    mainRef.current?.focus({ preventScroll: true });
+  }, [pageView, currentQuestion]);
 
   // Load questions from both SkillUp and CareerPath.
   const fetchQuestions = useCallback(async () => {
@@ -54,7 +63,11 @@ function Assessment() {
         }))
       );
 
-      fetchedQuestions.sort((a, b) => a.order_number - b.order_number);
+      const riasecOrder = { R: 1, I: 2, A: 3, S: 4, E: 5, C: 6 };
+      fetchedQuestions.sort((a, b) => {
+        const dimDiff = (riasecOrder[a.dimension_code] ?? 99) - (riasecOrder[b.dimension_code] ?? 99);
+        return dimDiff !== 0 ? dimDiff : a.order_number - b.order_number;
+      });
 
       setQuestions(fetchedQuestions);
     } catch (err) {
@@ -122,7 +135,11 @@ function Assessment() {
           const sessions = Array.isArray(sessionsRes.data?.data)
             ? sessionsRes.data.data
             : [];
-          const completedSession = sessions.find((s) => s.evaluation);
+          const completedSession = requestedSessionId
+            ? sessions.find(
+                (s) => String(s.id) === String(requestedSessionId) && s.evaluation
+              )
+            : sessions.find((s) => s.evaluation);
           if (!completedSession) {
             if (active) {
               setError("No completed assessment results found.");
@@ -367,6 +384,40 @@ function Assessment() {
         !sessionLoading &&
         !sessionError &&
         sessionId &&
+        questions.length > 0 &&
+        pageView === "instructions" && (
+          <section className="assessment-success-card">
+            <span className="assessment-eyebrow">BEFORE YOU BEGIN</span>
+            <h2>RIASEC Career Interest Assessment</h2>
+            <p className="mt-2 text-sm text-[#4B5563]">
+              You will answer {questions.length} short statements about different work activities
+              using a 5-point scale from <strong>Strongly Dislike</strong> to{" "}
+              <strong>Strongly Like</strong>.
+            </p>
+            <ul className="mt-4 space-y-2 text-left text-xs text-[#374151]">
+              <li>• <strong>Purpose:</strong> Helps identify your strongest career interest areas (R, I, A, S, E, C) to guide career exploration.</li>
+              <li>• <strong>Choices:</strong> Rate each activity from <strong>Strongly Dislike</strong> to <strong>Strongly Like</strong> (including <strong>Unsure</strong>).</li>
+              <li>• <strong>Effort:</strong> {questions.length} short statements (~5–10 minutes); there is no time limit.</li>
+              <li>• <strong>Save &amp; Submit:</strong> Your selections are kept as you move between questions and saved when you submit; you can review/edit any answer before final submission.</li>
+              <li>• <strong>Non-Exam Nature:</strong> This is not an academic test—there are no right or wrong answers.</li>
+            </ul>
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                className="next-question-button"
+                onClick={() => setPageView("questions")}
+              >
+                Begin Assessment
+              </button>
+            </div>
+          </section>
+        )}
+
+      {!loading &&
+        !error &&
+        !sessionLoading &&
+        !sessionError &&
+        sessionId &&
         question &&
         pageView === "questions" && (
           <>
@@ -420,6 +471,15 @@ function Assessment() {
             </section>
 
             <section className="assessment-content">
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setPageView("instructions")}
+                  className="text-xs font-semibold text-[#176444] underline hover:text-[#135338]"
+                >
+                  View Instructions
+                </button>
+              </div>
               <article className="assessment-question-card">
                 <div className="assessment-question-header">
                   <div>
@@ -668,6 +728,19 @@ function Assessment() {
               <p className="assessment-error">{submitError}</p>
             )}
 
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#DCE0D5] bg-[#F8F9F6] px-4 py-3 text-xs font-medium text-[#1A1A1A]">
+              <input
+                type="checkbox"
+                checked={confirmSubmit}
+                onChange={(e) => setConfirmSubmit(e.target.checked)}
+                disabled={submitting}
+                className="h-4 w-4 accent-[#176444]"
+              />
+              <span>
+                I have reviewed my {questions.length} answers and am ready to submit my assessment.
+              </span>
+            </label>
+
             <div className="review-actions">
               <button
                 type="button"
@@ -684,15 +757,48 @@ function Assessment() {
               <button
                 type="button"
                 className="next-question-button"
-                onClick={handleSubmit}
+                onClick={() => setShowSubmitModal(true)}
                 disabled={
                   submitting ||
+                  !confirmSubmit ||
                   answeredCount !== questions.length
                 }
               >
                 {submitting ? "Processing assessment..." : "Submit assessment"}
               </button>
             </div>
+
+            {showSubmitModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                  <h3 className="text-lg font-bold text-[#1A1A1A]">Submit Assessment?</h3>
+                  <p className="mt-2 text-sm text-[#4B5563]">
+                    Once submitted, your {questions.length} answers will be scored and saved as a completed attempt.
+                  </p>
+                  <div className="mt-6 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      className="previous-question-button"
+                      onClick={() => setShowSubmitModal(false)}
+                      disabled={submitting}
+                    >
+                      Review answers
+                    </button>
+                    <button
+                      type="button"
+                      className="next-question-button"
+                      onClick={() => {
+                        setShowSubmitModal(false);
+                        handleSubmit();
+                      }}
+                      disabled={submitting}
+                    >
+                      {submitting ? "Submitting..." : "Confirm submit"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -761,6 +867,9 @@ function Assessment() {
                     <p>
                       Your three-letter Holland RIASEC interest profile has been
                       calculated from your 30 assessment responses.
+                    </p>
+                    <p className="mt-2 text-xs text-white/90">
+                      These scores show your career interests, not your academic ability or guaranteed career suitability.
                     </p>
                   </article>
 

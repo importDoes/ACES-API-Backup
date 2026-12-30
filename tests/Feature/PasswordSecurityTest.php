@@ -101,4 +101,46 @@ class PasswordSecurityTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_new_password_equal_to_current_password_is_rejected(): void
+    {
+        $user = User::create([
+            'lrn' => '123456789016',
+            'password_hash' => Hash::make('OldPass123'),
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->postJson('/api/auth/change-password', [
+                'current_password' => 'OldPass123',
+                'password' => 'OldPass123',
+                'password_confirmation' => 'OldPass123',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_change_password_is_rate_limited(): void
+    {
+        $user = User::create([
+            'lrn' => '123456789017',
+            'password_hash' => Hash::make('OldPass123'),
+        ]);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->actingAs($user, 'api')
+                ->postJson('/api/auth/change-password', [
+                    'current_password' => 'WrongPass123',
+                    'password' => 'NewPass123',
+                    'password_confirmation' => 'NewPass123',
+                ])
+                ->assertStatus(422);
+        }
+
+        $this->actingAs($user, 'api')
+            ->postJson('/api/auth/change-password', [
+                'current_password' => 'WrongPass123',
+                'password' => 'NewPass123',
+                'password_confirmation' => 'NewPass123',
+            ])
+            ->assertStatus(429);
+    }
 }

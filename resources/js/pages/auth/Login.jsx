@@ -19,6 +19,10 @@ function Login() {
       .get("/auth/me")
       .then((res) => {
         if (!active) return;
+        if (res.data?.data?.must_change_password) {
+          navigate("/force-password-change", { replace: true });
+          return;
+        }
         const roleSlug = res.data?.data?.user_details?.role?.slug;
         const staffRoles = [
           "superadmin",

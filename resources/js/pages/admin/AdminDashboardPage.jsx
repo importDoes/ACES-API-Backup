@@ -101,9 +101,10 @@ export default function AdminDashboardPage() {
             try {
                 setLoading(true);
                 setError(null);
-                const [learnersRes, sessionsRes] = await Promise.all([
+                const [learnersRes, sessionsRes, analyticsRes] = await Promise.all([
                     api.get('/learners'),
                     api.get('/route-assessment/sessions'),
+                    api.get('/analytics/summary'),
                 ]);
                 if (!active) return;
                 const learnersData = learnersRes.data?.data;

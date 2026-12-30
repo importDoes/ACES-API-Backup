@@ -38,6 +38,27 @@ class LearnerRoadmapStepController extends Controller
             ->exists();
     }
 
+    private function isAdvisoryRoadmap(int $learnerRoadmapId, $user): bool
+    {
+        $advisoryLearnerIds = ApiAccess::advisoryLearnerIds($user);
+        if (empty($advisoryLearnerIds)) {
+            return false;
+        }
+
+        return LearnerRoadmap::query()
+            ->whereKey($learnerRoadmapId)
+            ->where(function ($query) use ($advisoryLearnerIds) {
+                $query->whereHas(
+                    'evaluation.assessmentSession',
+                    fn ($q) => $q->whereIn('learner_id', $advisoryLearnerIds)
+                )->orWhereHas(
+                    'routeEvaluation.session',
+                    fn ($q) => $q->whereIn('learner_id', $advisoryLearnerIds)
+                );
+            })
+            ->exists();
+    }
+
     /**
      * Display roadmap steps.
      */
@@ -55,7 +76,19 @@ class LearnerRoadmapStepController extends Controller
             'roadmapStep',
         ]);
 
-        if (!ApiAccess::isStaff($user)) {
+        if (ApiAccess::isTeacher($user)) {
+            $advisoryLearnerIds = ApiAccess::advisoryLearnerIds($user);
+            if (empty($advisoryLearnerIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('learnerRoadmap', function ($roadmapQuery) use ($advisoryLearnerIds) {
+                    $roadmapQuery->where(function ($q) use ($advisoryLearnerIds) {
+                        $q->whereHas('evaluation.assessmentSession', fn ($sq) => $sq->whereIn('learner_id', $advisoryLearnerIds))
+                          ->orWhereHas('routeEvaluation.session', fn ($sq) => $sq->whereIn('learner_id', $advisoryLearnerIds));
+                    });
+                });
+            }
+        } elseif (!ApiAccess::isStaff($user)) {
             $query->whereHas(
                 'learnerRoadmap',
                 function ($roadmapQuery) use ($user) {
@@ -98,6 +131,10 @@ class LearnerRoadmapStepController extends Controller
             );
         }
 
+        if (ApiAccess::isTeacher($user) && !$this->isAdvisoryRoadmap((int) $request->validated('learner_roadmap_id'), $user)) {
+            return ApiAccess::forbidden('You are not authorized to create roadmap steps for this learner.');
+        }
+
         $step = LearnerRoadmapStep::create(
             $request->validated()
         );
@@ -123,6 +160,10 @@ class LearnerRoadmapStepController extends Controller
 
         if (!$user) {
             return ApiAccess::forbidden('Unauthenticated.');
+        }
+
+        if (ApiAccess::isTeacher($user) && !$this->isAdvisoryRoadmap((int) $learnerRoadmapStep->learner_roadmap_id, $user)) {
+            return ApiAccess::forbidden('You are not authorized to view this roadmap step.');
         }
 
         if (
@@ -159,6 +200,10 @@ class LearnerRoadmapStepController extends Controller
         }
 
         $isStaff = ApiAccess::isStaff($user);
+
+        if (ApiAccess::isTeacher($user) && !$this->isAdvisoryRoadmap((int) $learnerRoadmapStep->learner_roadmap_id, $user)) {
+            return ApiAccess::forbidden('You are not authorized to update this roadmap step.');
+        }
 
         if (
             !$isStaff
@@ -209,6 +254,10 @@ class LearnerRoadmapStepController extends Controller
             return ApiAccess::forbidden(
                 'Only authorized staff can delete roadmap steps.'
             );
+        }
+
+        if (ApiAccess::isTeacher($user) && !$this->isAdvisoryRoadmap((int) $learnerRoadmapStep->learner_roadmap_id, $user)) {
+            return ApiAccess::forbidden('You are not authorized to delete this roadmap step.');
         }
 
         $learnerRoadmapStep->delete();

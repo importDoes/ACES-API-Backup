@@ -11,6 +11,7 @@ class Learner extends Model
     protected $fillable = [
         'users_id',
         'lrn',
+        'section_id',
     ];
 
     public function user(): BelongsTo

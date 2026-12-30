@@ -17,7 +17,7 @@ class RegisterController extends Controller
     {
         $authUser = $request->user('api')?->load('userDetails.role');
         $roleSlug = $authUser?->userDetails?->role?->slug;
-        $allowedRoles = ['superadmin', 'admin', 'guidance', 'als_coordinator', 'teacher', 'principal'];
+        $allowedRoles = ['superadmin', 'admin', 'teacher'];
 
         if (!$authUser || !in_array($roleSlug, $allowedRoles, true)) {
             return response()->json([
@@ -46,6 +46,8 @@ class RegisterController extends Controller
                     'lrn' => $validated['lrn'],
                     'password_hash' => Hash::make($validated['password']),
                 ]);
+                $user->must_change_password = true;
+                $user->save();
 
                 // Create Learner Profile
                 Learner::create([

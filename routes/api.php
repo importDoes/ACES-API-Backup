@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureStaffRole;
 use App\Http\Middleware\EnsureSuperadminRole;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,11 @@ Route::prefix('auth')->group(function () {
         Route::post('change-password', [
             Controllers\AuthController::class,
             'changePassword',
+        ])->middleware('throttle:10,1');
+
+        Route::put('student/profile', [
+            Controllers\UserDetailController::class,
+            'updateOwnProfile',
         ]);
 
         Route::post('refresh', [
@@ -104,7 +110,7 @@ $referenceResources = [
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:api')->group(function () use ($referenceResources) {
+Route::middleware(['auth:api', EnsurePasswordChanged::class])->group(function () use ($referenceResources) {
 
     // Authenticated users can view reference data
     Route::apiResources($referenceResources, [
@@ -113,6 +119,11 @@ Route::middleware('auth:api')->group(function () use ($referenceResources) {
 
     // Only staff can manage reference data
     Route::middleware(EnsureStaffRole::class)->group(function () use ($referenceResources) {
+        Route::get('analytics/summary', [Controllers\Api\AnalyticsController::class, 'summary']);
+        Route::get('sections', [Controllers\Api\SectionController::class, 'index']);
+        Route::post('sections', [Controllers\Api\SectionController::class, 'store']);
+        Route::post('sections/{section}/adviser', [Controllers\Api\SectionController::class, 'assignAdviser']);
+        Route::post('sections/{section}/students', [Controllers\Api\SectionController::class, 'assignStudent']);
 
         Route::apiResources($referenceResources, [
             'only' => ['store', 'update', 'destroy'],
@@ -233,7 +244,7 @@ Route::middleware('auth:api')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:api')
+Route::middleware(['auth:api', EnsurePasswordChanged::class])
     ->prefix('route-assessment')
     ->group(function () {
 

@@ -94,6 +94,14 @@ class RouteAssessmentController extends Controller
             'evaluation.learnerRoadmap.steps',
             'evaluation.aiContent',
         ])
+            ->when(ApiAccess::isTeacher($user), function ($query) use ($user) {
+                $learnerIds = ApiAccess::advisoryLearnerIds($user);
+                if (empty($learnerIds)) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('learner_id', $learnerIds);
+                }
+            })
             ->latest()
             ->paginate(15);
 
@@ -468,9 +476,15 @@ class RouteAssessmentController extends Controller
             request()->user()->id
         )->value('id');
 
+        $authUser = ApiAccess::user(request());
+        $isAuthorizedTeacher = ApiAccess::isTeacher($authUser) &&
+            in_array((int) $assessment->learner_id, array_map('intval', ApiAccess::advisoryLearnerIds($authUser)), true);
+        $isAdminOrSuperadmin = ApiAccess::isStaff($authUser) && ! ApiAccess::isTeacher($authUser);
+
         if (
-            !$learnerId ||
-            (string) $learnerId !== (string) $assessment->learner_id
+            !$isAuthorizedTeacher &&
+            !$isAdminOrSuperadmin &&
+            (!$learnerId || (string) $learnerId !== (string) $assessment->learner_id)
         ) {
             return response()->json([
                 'success' => false,

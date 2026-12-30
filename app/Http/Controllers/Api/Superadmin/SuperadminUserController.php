@@ -121,6 +121,7 @@ class SuperadminUserController extends Controller
                 'lrn' => $validated['lrn'],
                 'password_hash' => Hash::make($validated['password']),
             ]);
+            $user->must_change_password = true;
 
             $isActive = $validated['is_active'] ?? true;
             $user->email = $validated['email'] ?? null;

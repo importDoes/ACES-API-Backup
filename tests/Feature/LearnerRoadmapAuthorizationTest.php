@@ -146,13 +146,13 @@ class LearnerRoadmapAuthorizationTest extends TestCase
         $now = now();
 
         $role = DB::table('roles')
-            ->where('slug', 'guidance')
+            ->where('slug', 'admin')
             ->first();
 
         if (!$role) {
             $roleId = DB::table('roles')->insertGetId([
-                'slug' => 'guidance',
-                'name' => 'Guidance Personnel',
+                'slug' => 'admin',
+                'name' => 'Administrator',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);

@@ -613,6 +613,38 @@ class RouteAssessmentTest extends TestCase
         $this->assertDatabaseCount('route_recommendations', 0);
     }
 
+    public function test_retake_does_not_overwrite_earlier_attempt_or_scores(): void
+    {
+        $this->seed(\Database\Seeders\RecommendationRouteSeeder::class);
+        $this->seed(\Database\Seeders\RouteAssessmentQuestionSeeder::class);
+        $learnerData = $this->createLearner();
+        $user = $learnerData['user'];
+        $questions = \App\Models\RouteAssessmentQuestion::with('options')->orderBy('order_number')->get();
 
+        // Attempt 1
+        $s1 = $this->actingAs($user, 'api')->postJson('/api/route-assessment/sessions')->assertStatus(201)->json('data.id');
+        $r1 = $questions->map(fn ($q) => [
+            'question_id' => $q->id,
+            'option_id' => ($q->dimension_code === 'R' ? $q->options->sortByDesc('score_value')->first() : $q->options->sortBy('score_value')->first())->id,
+        ])->all();
+        $this->actingAs($user, 'api')->postJson("/api/route-assessment/sessions/{$s1}/responses", ['responses' => $r1])->assertOk();
+        $eval1 = $this->actingAs($user, 'api')->postJson("/api/route-assessment/sessions/{$s1}/evaluate")->assertOk()->json('data');
 
+        // Attempt 2
+        $s2 = $this->actingAs($user, 'api')->postJson('/api/route-assessment/sessions')->assertStatus(201)->json('data.id');
+        $r2 = $questions->map(fn ($q) => [
+            'question_id' => $q->id,
+            'option_id' => ($q->dimension_code === 'A' ? $q->options->sortByDesc('score_value')->first() : $q->options->sortBy('score_value')->first())->id,
+        ])->all();
+        $this->actingAs($user, 'api')->postJson("/api/route-assessment/sessions/{$s2}/responses", ['responses' => $r2])->assertOk();
+        $eval2 = $this->actingAs($user, 'api')->postJson("/api/route-assessment/sessions/{$s2}/evaluate")->assertOk()->json('data');
+
+        $this->assertNotEquals($s1, $s2);
+        $this->assertStringStartsWith('R', $eval1['riasec_profile']);
+        $this->assertStringStartsWith('A', $eval2['riasec_profile']);
+
+        // Attempt 1 remains unchanged
+        $reloaded1 = $this->actingAs($user, 'api')->getJson("/api/route-assessment/sessions/{$s1}/result")->assertOk()->json('data');
+        $this->assertEquals($eval1['riasec_profile'], $reloaded1['riasec_profile']);
+    }
 }

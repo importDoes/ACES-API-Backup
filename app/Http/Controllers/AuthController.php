@@ -55,6 +55,7 @@ class AuthController extends Controller
             'message' => 'Student information retrieved successfully.',
             'data' => $this->guard()->user()->load([
                 'userDetails.role',
+                'learner.section',
             ]),
         ]);
     }
@@ -104,14 +105,27 @@ class AuthController extends Controller
         ]);
 
         if (! Hash::check($validated['current_password'], $user->password_hash)) {
+            \Illuminate\Support\Facades\Log::warning('Password change failed: incorrect current password.', ['user_id' => $user->id]);
             return response()->json([
                 'status' => 'error',
                 'message' => 'The current password is incorrect.',
             ], 422);
         }
 
+        if (Hash::check($validated['password'], $user->password_hash)) {
+            \Illuminate\Support\Facades\Log::warning('Password change failed: new password matches current password.', ['user_id' => $user->id]);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'The new password must be different from your current password.',
+            ], 422);
+        }
+
         $user->password_hash = Hash::make($validated['password']);
+        $user->must_change_password = false;
+        $user->password_changed_at = now();
         $user->save();
+
+        \Illuminate\Support\Facades\Log::info('Password changed successfully.', ['user_id' => $user->id]);
 
         return response()->json([
             'status' => 'success',

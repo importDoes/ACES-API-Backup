@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import {
     BrowserRouter,
     Routes as RouterRoutes,
@@ -7,17 +8,20 @@ import {
 
 // Public pages
 import Login from "../pages/auth/Login";
-import Register from "../pages/auth/Register";
+const ForcePasswordChangePage = lazy(() => import("../pages/auth/ForcePasswordChangePage"));
+const Register = lazy(() => import("../pages/auth/Register"));
 
 // Student pages
-import Assessment from "../pages/student/assessment/Assessment";
-import PersonalizedRoadmapPage from "../pages/student/PersonalizedRoadmapPage";
-import LandingPage from "../pages/student/LandingPage";
+const Assessment = lazy(() => import("../pages/student/assessment/Assessment"));
+const PersonalizedRoadmapPage = lazy(() => import("../pages/student/PersonalizedRoadmapPage"));
+const LandingPage = lazy(() => import("../pages/student/LandingPage"));
 
-// Admin pages
-import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
-import AdminRegistrationPage from "../pages/admin/AdminRegistrationPage";
-import AdminStudentsPage from "../pages/admin/AdminStudentsPage";
+// Admin & Teacher pages
+const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"));
+const AdminRegistrationPage = lazy(() => import("../pages/admin/AdminRegistrationPage"));
+const AdminSectionsPage = lazy(() => import("../pages/admin/AdminSectionsPage"));
+const AdminStudentsPage = lazy(() => import("../pages/admin/AdminStudentsPage"));
+const TeacherDashboardPage = lazy(() => import("../pages/teacher/TeacherDashboardPage"));
 import ProtectedAdminRoute from "../components/ProtectedAdminRoute";
 
 // Superadmin pages
@@ -32,10 +36,18 @@ import ProtectedSuperadminRoute from "../components/ProtectedSuperadminRoute";
 function Routes() {
     return (
         <BrowserRouter>
-            <RouterRoutes>
+            <Suspense
+                fallback={
+                    <div className="flex min-h-screen items-center justify-center bg-[#F3F4EF] text-xs font-medium text-[#4B5563]">
+                        Loading ACES...
+                    </div>
+                }
+            >
+                <RouterRoutes>
                 {/* Public routes */}
                 <Route path="/" element={<Navigate to="/login" replace />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/force-password-change" element={<ForcePasswordChangePage />} />
                 <Route path="/register" element={<Register />} />
 
                 {/* Student routes */}
@@ -65,6 +77,22 @@ function Routes() {
                     element={
                         <ProtectedAdminRoute>
                             <AdminStudentsPage />
+                        </ProtectedAdminRoute>
+                    }
+                />
+                <Route
+                    path="/admin/sections"
+                    element={
+                        <ProtectedAdminRoute>
+                            <AdminSectionsPage />
+                        </ProtectedAdminRoute>
+                    }
+                />
+                <Route
+                    path="/teacher"
+                    element={
+                        <ProtectedAdminRoute>
+                            <TeacherDashboardPage />
                         </ProtectedAdminRoute>
                     }
                 />
@@ -121,7 +149,8 @@ function Routes() {
 
                 {/* Unknown routes */}
                 <Route path="*" element={<Navigate to="/" replace />} />
-            </RouterRoutes>
+                </RouterRoutes>
+            </Suspense>
         </BrowserRouter>
     );
 }

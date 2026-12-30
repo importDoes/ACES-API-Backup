@@ -43,6 +43,9 @@ export default function LandingPage() {
     const [firstName, setFirstName] = useState("");
     const [studentName, setStudentName] = useState("...");
     const [studentLrn, setStudentLrn] = useState("...");
+    const [studentSection, setStudentSection] = useState("...");
+    const [sessionsList, setSessionsList] = useState([]);
+    const [historyDateFilter, setHistoryDateFilter] = useState("");
 
     useEffect(() => {
         let active = true;
@@ -57,6 +60,7 @@ export default function LandingPage() {
                 const sessions = Array.isArray(sessionsRes.value.data?.data)
                     ? sessionsRes.value.data.data
                     : [];
+                setSessionsList(sessions);
                 if (sessions.length === 0) {
                     setAssessmentStatus("Not Started");
                 } else if (sessions[0]?.evaluation) {
@@ -73,9 +77,13 @@ export default function LandingPage() {
                 setFirstName(extractedFirst);
                 setStudentName(fullName || '—');
                 setStudentLrn(userData?.lrn || '—');
+                const sec = userData?.learner?.section;
+                const secLabel = sec ? [sec.grade_level, sec.name].filter(Boolean).join(' - ') : 'Unassigned';
+                setStudentSection(secLabel);
             } else {
                 setStudentName('—');
                 setStudentLrn('—');
+                setStudentSection('—');
             }
         }
         loadLandingData();
@@ -97,7 +105,7 @@ export default function LandingPage() {
                             </h1>
 
                             {/* Student Info Box */}
-                            <div className="mt-5 grid grid-cols-1 gap-3 rounded-[20px] border border-black bg-[#E8E8E8] px-4 py-4 sm:grid-cols-3 sm:gap-4 sm:px-5">
+                            <div className="mt-5 grid grid-cols-1 gap-3 rounded-[20px] border border-black bg-[#E8E8E8] px-4 py-4 sm:grid-cols-4 sm:gap-4 sm:px-5">
                                 <div>
                                     <p className="text-[9px] font-semibold uppercase tracking-wider text-[#4B5563]">
                                         STUDENT NAME
@@ -112,6 +120,14 @@ export default function LandingPage() {
                                     </p>
                                     <p className="mt-0.5 font-mono text-xs font-semibold text-[#1A1A1A]">
                                         {studentLrn}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[#4B5563]">
+                                        GRADE / SECTION
+                                    </p>
+                                    <p className="mt-0.5 text-xs font-semibold text-[#1A1A1A]">
+                                        {studentSection}
                                     </p>
                                 </div>
                                 <div>
@@ -140,13 +156,47 @@ export default function LandingPage() {
                                 >
                                     Start Assessment
                                 </Link>
-                                <Link
-                                    to="/roadmap"
-                                    className="inline-flex h-11 items-center justify-center rounded-full border border-[#176444] bg-white px-6 text-xs font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
-                                >
-                                    View My Personalized Roadmap
-                                </Link>
+                                {sessionsList.some((s) => s?.evaluation) ? (
+                                    <>
+                                        <Link
+                                            to={`/assessment?view=results&session=${sessionsList.find((s) => s?.evaluation)?.id}`}
+                                            className="inline-flex h-11 items-center justify-center rounded-full border border-[#176444] bg-white px-6 text-xs font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
+                                        >
+                                            View Results
+                                        </Link>
+                                        <Link
+                                            to="/roadmap"
+                                            className="inline-flex h-11 items-center justify-center rounded-full border border-[#176444] bg-white px-6 text-xs font-bold text-[#176444] transition-colors hover:bg-[#F3F4EF]"
+                                        >
+                                            View My Personalized Roadmap
+                                        </Link>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button
+                                            type="button"
+                                            disabled
+                                            title="Complete an assessment first to view results."
+                                            className="inline-flex h-11 cursor-not-allowed items-center justify-center rounded-full border border-[#D1D5DB] bg-[#F3F4F6] px-6 text-xs font-bold text-[#9CA3AF]"
+                                        >
+                                            View Results
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled
+                                            title="Complete an assessment and select a career to unlock your roadmap."
+                                            className="inline-flex h-11 cursor-not-allowed items-center justify-center rounded-full border border-[#D1D5DB] bg-[#F3F4F6] px-6 text-xs font-bold text-[#9CA3AF]"
+                                        >
+                                            View My Personalized Roadmap
+                                        </button>
+                                    </>
+                                )}
                             </div>
+                            {!sessionsList.some((s) => s?.evaluation) && (
+                                <p className="mt-2 text-xs text-[#6B7280]">
+                                    Complete an assessment first to unlock View Results and View My Personalized Roadmap.
+                                </p>
+                            )}
                         </div>
                     </section>
 
@@ -202,6 +252,82 @@ export default function LandingPage() {
                         );
                     })}
                 </div>
+
+                {/* Assessment History */}
+                <section className="mx-auto mt-6 max-w-6xl rounded-3xl border border-[#E2E4DC] bg-white p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-base font-bold text-[#1A1A1A]">
+                                Assessment History ({sessionsList.length})
+                            </h2>
+                            <p className="text-xs text-[#6B7280]">
+                                View your previous assessment attempts and saved results. Results may vary between attempts; each attempt is shown separately.
+                            </p>
+                        </div>
+                        <input
+                            type="date"
+                            value={historyDateFilter}
+                            onChange={(e) => setHistoryDateFilter(e.target.value)}
+                            aria-label="Filter assessment history by date"
+                            className="rounded-lg border border-[#DCE0D5] bg-white px-3 py-1.5 text-xs text-[#1A1A1A] focus:border-[#176444] focus:outline-none"
+                        />
+                    </div>
+
+                    {(() => {
+                        const filtered = sessionsList.filter((s) => {
+                            if (!historyDateFilter) return true;
+                            const dateStr = (s.completed_at || s.started_at || s.created_at || '').slice(0, 10);
+                            return dateStr === historyDateFilter;
+                        });
+
+                        if (filtered.length === 0) {
+                            return (
+                                <p className="mt-4 text-xs text-[#6B7280]">
+                                    No assessment attempts found.
+                                </p>
+                            );
+                        }
+
+                        return (
+                            <div className="mt-4 space-y-2.5">
+                                {filtered.map((s, idx) => {
+                                    const dateLabel = (s.completed_at || s.started_at || s.created_at || '').slice(0, 10) || '—';
+                                    const isCompleted = Boolean(s.evaluation);
+                                    const isLatest = sessionsList[0]?.id === s.id;
+                                    return (
+                                        <div
+                                            key={s.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E4DC] bg-[#F8F9F6] px-4 py-3"
+                                        >
+                                            <div>
+                                                <p className="flex items-center gap-2 text-xs font-bold text-[#1A1A1A]">
+                                                    <span>Attempt #{s.id} · {dateLabel}</span>
+                                                    {isLatest && (
+                                                        <span className="rounded-full bg-[#176444] px-2 py-0.5 text-[10px] font-semibold text-white">
+                                                            Latest
+                                                        </span>
+                                                    )}
+                                                </p>
+                                                <p className="text-[11px] text-[#4B5563]">
+                                                    Status: {s.status}
+                                                    {s.evaluation?.riasec_profile ? ` · Profile: ${s.evaluation.riasec_profile}` : ''}
+                                                </p>
+                                            </div>
+                                            {isCompleted && (
+                                                <Link
+                                                    to={`/assessment?view=results&session=${s.id}`}
+                                                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#176444] px-4 text-xs font-semibold text-white hover:bg-[#135338] transition-colors"
+                                                >
+                                                    View Results
+                                                </Link>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })()}
+                </section>
             </main>
 
             <footer className="mx-auto mt-5 w-[calc(100%-3rem)] max-w-7xl border-t border-[#7A7D78] bg-[#F3F4EF] sm:w-[calc(100%-4rem)] lg:w-[calc(100%-5rem)]">

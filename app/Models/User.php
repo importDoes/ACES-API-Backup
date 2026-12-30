@@ -19,6 +19,8 @@ class User extends Authenticatable implements JWTSubject
 
     protected $casts = [
         'is_active' => 'boolean',
+        'must_change_password' => 'boolean',
+        'password_changed_at' => 'datetime',
         'deactivated_at' => 'datetime',
     ];
 

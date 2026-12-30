@@ -10,6 +10,7 @@ class UserDetail extends Model
     protected $fillable = [
         'user_id',
         'role_id',
+        'designation',
         'name',
         'email',
         'age',

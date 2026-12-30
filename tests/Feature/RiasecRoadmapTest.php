@@ -145,4 +145,70 @@ class RiasecRoadmapTest extends TestCase
 
         $res->assertStatus(403);
     }
+
+    public function test_selecting_older_attempt_shows_its_own_recommendations_and_roadmap(): void
+    {
+        [$user, $session1] = $this->seedData();
+
+        \App\Models\OnetOccupation::firstOrCreate(
+            ['onet_soc_code' => '15-1252.00'],
+            [
+                'title' => 'Software Developers',
+                'description' => 'Develop software.',
+                'realistic' => 5.0,
+                'investigative' => 7.0,
+                'artistic' => 4.0,
+                'social' => 3.0,
+                'enterprising' => 2.0,
+                'conventional' => 4.0,
+                'is_eligible_for_matching' => true,
+            ]
+        );
+
+        // Attempt 1 selects 17-2141.00 (Mechanical Engineers)
+        $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session1->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+
+        // Attempt 2 selects 15-1252.00 (Software Developers)
+        $learner = Learner::where('users_id', $user->id)->firstOrFail();
+        $session2 = RouteAssessmentSession::create([
+            'learner_id' => $learner->id,
+            'status' => 'completed',
+            'started_at' => now(),
+            'completed_at' => now(),
+        ]);
+        $eval2 = \App\Models\RouteEvaluation::create([
+            'route_assessment_session_id' => $session2->id,
+            'evaluation_status' => 'completed',
+            'riasec_profile' => 'RIA',
+        ]);
+        foreach (['R' => 16, 'I' => 18, 'A' => 10, 'S' => 6, 'E' => 8, 'C' => 10] as $dim => $score) {
+            \App\Models\RouteDimensionScore::create([
+                'route_evaluation_id' => $eval2->id,
+                'recommendation_route_id' => 1,
+                'weight' => 1.0,
+                'dimension_code' => $dim,
+                'raw_score' => $score,
+                'weighted_score' => round(($score / 20) * 100, 2),
+                'percentage' => round(($score / 20) * 100, 2),
+            ]);
+        }
+
+        $this->actingAs($user, 'api')
+            ->postJson("/api/route-assessment/sessions/{$session2->id}/select-occupation", [
+                'onet_soc_code' => '17-2141.00',
+            ])
+            ->assertOk();
+
+        // Retrieving Attempt 1 result still shows Attempt 1's selected career & roadmap
+        $r1 = $this->actingAs($user, 'api')->getJson("/api/route-assessment/sessions/{$session1->id}/result")->assertOk()->json('data');
+        $r2 = $this->actingAs($user, 'api')->getJson("/api/route-assessment/sessions/{$session2->id}/result")->assertOk()->json('data');
+
+        $this->assertNotNull($r1['learner_roadmap']['id']);
+        $this->assertNotNull($r2['learner_roadmap']['id']);
+        $this->assertNotEquals($r1['learner_roadmap']['id'], $r2['learner_roadmap']['id']);
+    }
 }

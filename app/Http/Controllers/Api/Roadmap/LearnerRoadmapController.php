@@ -36,7 +36,16 @@ class LearnerRoadmapController extends Controller
                 'steps.roadmapStep',
             ]);
 
-        if (!ApiAccess::isStaff($user)) {
+        if (ApiAccess::isTeacher($user)) {
+            $advisoryLearnerIds = ApiAccess::advisoryLearnerIds($user);
+            if (empty($advisoryLearnerIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('routeEvaluation.session', function ($sessionQuery) use ($advisoryLearnerIds) {
+                    $sessionQuery->whereIn('learner_id', $advisoryLearnerIds);
+                });
+            }
+        } elseif (!ApiAccess::isStaff($user)) {
             $query->where(function ($ownershipQuery) use ($user) {
                 // Legacy roadmap ownership.
                 $ownershipQuery->whereHas(
@@ -76,7 +85,16 @@ class LearnerRoadmapController extends Controller
             return ApiAccess::forbidden('Unauthenticated.');
         }
 
-        if (!ApiAccess::isStaff($user)) {
+        if (ApiAccess::isTeacher($user)) {
+            $advisoryLearnerIds = ApiAccess::advisoryLearnerIds($user);
+            if (empty($advisoryLearnerIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('routeEvaluation.session', function ($sessionQuery) use ($advisoryLearnerIds) {
+                    $sessionQuery->whereIn('learner_id', $advisoryLearnerIds);
+                });
+            }
+        } elseif (!ApiAccess::isStaff($user)) {
             $isOwner = LearnerRoadmap::query()
                 ->whereKey($learnerRoadmap->getKey())
                 ->where(function ($ownershipQuery) use ($user) {

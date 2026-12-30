@@ -11,10 +11,7 @@ class ApiAccess
     public const STAFF_ROLES = [
         'superadmin',
         'admin',
-        'guidance',
-        'als_coordinator',
         'teacher',
-        'principal',
     ];
 
     public static function user(Request $request): ?User
@@ -45,6 +42,34 @@ class ApiAccess
         }
 
         return $user?->userDetails?->role?->slug === 'superadmin';
+    }
+
+    public static function isTeacher(?User $user): bool
+    {
+        if (! self::isActive($user)) {
+            return false;
+        }
+
+        return $user?->userDetails?->role?->slug === 'teacher';
+    }
+
+    public static function advisoryLearnerIds(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $sectionIds = \App\Models\Section::where('adviser_user_id', $user->id)
+            ->pluck('id')
+            ->all();
+
+        if (empty($sectionIds)) {
+            return [];
+        }
+
+        return \App\Models\Learner::whereIn('section_id', $sectionIds)
+            ->pluck('id')
+            ->all();
     }
 
     public static function hasPermission(?User $user, string $action): bool
